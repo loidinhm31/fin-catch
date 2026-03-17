@@ -76,9 +76,11 @@ export interface PortfolioWithEntries extends Portfolio {
 export interface PortfolioPerformance {
   totalValue: number;
   totalCost: number;
-  totalGainLoss: number;
+  totalGainLoss: number; // Unrealized P&L
   totalGainLossPercentage: number;
-  currency: CurrencyCode; // Currency of the calculated values
+  totalRealizedGainLoss: number;
+  totalCombinedPnl: number; // totalGainLoss + totalRealizedGainLoss
+  currency: CurrencyCode;
   entriesPerformance: EntryPerformance[];
 }
 
@@ -90,6 +92,7 @@ export interface EntryPerformance {
   totalCost: number;
   gainLoss: number;
   gainLossPercentage: number;
+  realizedGainLoss: number;
   priceSource: string;
   currency: CurrencyCode; // Currency of the calculated values
   exchangeRate?: number; // Exchange rate used if conversion was needed
