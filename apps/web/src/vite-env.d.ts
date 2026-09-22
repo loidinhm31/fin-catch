@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_GLEAN_OAK_SERVER_URL: string;
+  readonly VITE_GLEAN_HUB_SERVER_URL: string;
 }
 
 interface ImportMeta {

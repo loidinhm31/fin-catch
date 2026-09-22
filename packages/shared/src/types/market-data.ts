@@ -2,7 +2,7 @@
  * Market data types for real-time streaming
  *
  * Types for DNSE MQTT-over-WebSocket market data feed.
- * These types mirror the Rust types in glean-oak-sync.
+ * These types mirror the Rust types in glean-hub-sync.
  */
 
 /**

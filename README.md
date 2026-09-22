@@ -2,7 +2,7 @@
 
 **Offline-first portfolio tracker for Vietnamese financial markets**
 
-Track stocks (VN), gold (SJC), bonds, crypto, cash, and savings across desktop and web. Syncs seamlessly with glean-oak-server.
+Track stocks (VN), gold (SJC), bonds, crypto, cash, and savings across desktop and web. Syncs seamlessly with glean-hub-server.
 
 ## Quick Start
 
@@ -69,7 +69,7 @@ fin-catch/
 │   │   ├── src/components/    # Atomic design: atoms → molecules → organisms → pages
 │   │   ├── src/adapters/      # Service implementations (IndexedDB, HTTP, IPC)
 │   │   ├── src/hooks/         # Custom React hooks
-│   │   ├── src/embed/         # FinCatchApp export for glean-oak-app embedding
+│   │   ├── src/embed/         # FinCatchApp export for glean-hub-app embedding
 │   │   ├── src/styles/        # Tailwind v4 + CSS variables
 │   │   └── DESIGN_SYSTEM.md   # Component specs, colors, typography
 │   ├── shared/                # Types, utilities, constants (~2K LOC)
@@ -80,13 +80,13 @@ fin-catch/
 │   ├── project-overview-pdr.md # Vision, requirements, roadmap
 │   ├── code-standards.md      # Conventions, patterns, best practices
 │   └── codebase-summary.md    # File structure, LOC breakdown, key files
-├── CLAUDE.md                  # Developer quick start
+├── AGENTS.md                  # Developer quick start
 └── fin-catch-app-schema.json  # Server sync schema
 ```
 
 ## Architecture Overview
 
-**Offline-first sync** with checkpoint-based pagination. All data stored locally in IndexedDB (Dexie.js); syncs with glean-oak-server on demand.
+**Offline-first sync** with checkpoint-based pagination. All data stored locally in IndexedDB (Dexie.js); syncs with glean-hub-server on demand.
 
 **Adapter pattern**: Services abstracted behind interfaces; platform-specific implementations selected at boot (web uses HTTP, Tauri uses native IPC for market data).
 
@@ -147,9 +147,9 @@ All adapter implementations are tested in isolation with mocked storage/HTTP.
 
 ## Deployment
 
-### Web (Embedded in glean-oak-app)
+### Web (Embedded in glean-hub-app)
 
-Deployed as part of glean-oak-app via GitHub Actions. Build outputs to `apps/web/dist/`.
+Deployed as part of glean-hub-app via GitHub Actions. Build outputs to `apps/web/dist/`.
 
 ### Desktop (Tauri)
 
@@ -157,7 +157,7 @@ Releases built and published via GitHub Actions. Downloads from GitHub Releases 
 
 ### Versioning
 
-- Web: Uses glean-oak-app version
+- Web: Uses glean-hub-app version
 - Desktop: Semantic versioning (e.g., `v1.0.0`)
 - Database schema: Dexie.js version increments for IndexedDB structure changes
 
@@ -206,7 +206,7 @@ See [docs/code-standards.md](./docs/code-standards.md) for detailed conventions.
 - Soft delete support
 
 ### Platform Support
-- **Web**: Embedded in glean-oak-app via Shadow DOM
+- **Web**: Embedded in glean-hub-app via Shadow DOM
 - **Desktop**: Tauri v2 (Windows, macOS, Linux)
 - **Mobile**: Android support planned
 
@@ -220,7 +220,7 @@ See [docs/code-standards.md](./docs/code-standards.md) for detailed conventions.
 | `framer-motion` | 12.34.0 | Animations |
 | `@radix-ui/*` | latest | Accessible UI primitives |
 | `@tauri-apps/api` | 2.10.1 | Desktop IPC |
-| `@glean-oak/sync-client-types` | 0.2.2 | Sync protocol types |
+| `@glean-hub/sync-client-types` | 0.2.3 | Sync protocol types |
 | `tailwindcss` | 4.1.18 | Styling (v4 + Vite) |
 
 ## Documentation
@@ -230,7 +230,7 @@ See [docs/code-standards.md](./docs/code-standards.md) for detailed conventions.
 - **[docs/code-standards.md](./docs/code-standards.md)** — Coding conventions, patterns, best practices, testing strategy
 - **[docs/codebase-summary.md](./docs/codebase-summary.md)** — File structure, component breakdown, key files, metrics
 - **[packages/ui/DESIGN_SYSTEM.md](./packages/ui/DESIGN_SYSTEM.md)** — Component specs, color palette, typography, asset type specs
-- **[CLAUDE.md](./CLAUDE.md)** — Quick start for developers
+- **[AGENTS.md](./AGENTS.md)** — Quick start for developers
 
 ## Contributing
 

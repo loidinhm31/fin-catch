@@ -1,7 +1,7 @@
 /**
  * IndexedDB Sync Storage
  *
- * Implements the LocalStorage pattern from glean-oak-sync-client for IndexedDB/Dexie.
+ * Implements the LocalStorage pattern from glean-hub-sync-client for IndexedDB/Dexie.
  * Provides methods for tracking pending changes, applying remote changes,
  * and managing sync checkpoints.
  *

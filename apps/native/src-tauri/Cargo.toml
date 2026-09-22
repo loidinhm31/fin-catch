@@ -24,6 +24,6 @@ tauri-plugin-store = "2"
 serde_json = "1"
 
 # Financial data aggregation library (includes tokio runtime)
-glean-oak-fin-catch-data = "0.1.0"
+glean-hub-fin-catch-data = { path = "../../../../../glean-hub-plugin/glean-hub-fin-catch-data" }
 
 [workspace]

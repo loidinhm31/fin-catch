@@ -1,6 +1,6 @@
-// Sync types for data synchronization with glean-oak-sync
+// Sync types for data synchronization with glean-hub-sync
 
-// Re-export sync protocol types from @glean-oak/sync-client-types (single source of truth)
+// Re-export sync protocol types from @glean-hub/sync-client-types (single source of truth)
 export type {
   SyncRecord,
   Checkpoint,
@@ -18,7 +18,7 @@ export type {
   HttpResponse,
   SyncClientConfig,
   RefreshResponse,
-} from "@glean-oak/sync-client-types";
+} from "@glean-hub/sync-client-types";
 
 // Re-export helper functions
 export {
@@ -26,17 +26,17 @@ export {
   withBearer,
   createSyncClientConfig,
   initialCheckpoint,
-} from "@glean-oak/sync-client-types";
+} from "@glean-hub/sync-client-types";
 
 // Re-export client implementation for TypeScript/JavaScript apps
 export {
-  GleanOakClient,
+  GleanHubClient,
   fetchHttpClient,
   type HttpClientFn,
-} from "@glean-oak/sync-client-types";
+} from "@glean-hub/sync-client-types";
 
 // =============================================================================
-// App-specific types (not in @glean-oak/sync-client-types)
+// App-specific types (not in @glean-hub/sync-client-types)
 // =============================================================================
 
 /**
@@ -51,7 +51,7 @@ export interface SyncStatus {
 
 /**
  * Result of a sync operation.
- * Extends @glean-oak/sync-client-types SyncResult with app-specific syncedAt field.
+ * Extends @glean-hub/sync-client-types SyncResult with app-specific syncedAt field.
  */
 export interface SyncResult {
   pushed: number; // Number of records pushed to server

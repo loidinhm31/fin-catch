@@ -13,13 +13,13 @@ vi.mock("@fin-catch/ui/adapters/web", () => ({
   SYNC_META_KEYS: { CHECKPOINT: "checkpoint", LAST_SYNC_AT: "lastSyncAt" },
 }));
 
-// Mock GleanOakClient construction so IndexedDBSyncAdapter doesn't fail on init
+// Mock GleanHubClient construction so IndexedDBSyncAdapter doesn't fail on init
 vi.mock("@fin-catch/shared", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@fin-catch/shared")>();
   return {
     ...actual,
     createSyncClientConfig: vi.fn(() => ({})),
-    GleanOakClient: vi.fn().mockImplementation(() => ({
+    GleanHubClient: vi.fn().mockImplementation(() => ({
       isAuthenticated: vi.fn().mockReturnValue(false),
       setTokens: vi.fn(),
       login: vi.fn(),

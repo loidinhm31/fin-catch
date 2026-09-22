@@ -87,10 +87,12 @@ const MAX_TICK_HISTORY = 50;
  */
 function getDefaultBaseUrl(): string {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const env = (import.meta as any).env;
-    if (env?.VITE_GLEAN_OAK_SERVER_URL) {
-      return env.VITE_GLEAN_OAK_SERVER_URL;
+    const meta = import.meta;
+    if ("env" in meta && meta.env && typeof meta.env === "object") {
+      const env = meta.env;
+      if ("VITE_GLEAN_HUB_SERVER_URL" in env && typeof env.VITE_GLEAN_HUB_SERVER_URL === "string" && env.VITE_GLEAN_HUB_SERVER_URL) {
+        return env.VITE_GLEAN_HUB_SERVER_URL.replace(/\/+$/, "");
+      }
     }
   } catch {
     // Not in a Vite environment

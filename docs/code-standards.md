@@ -317,7 +317,7 @@ const CreatePortfolioForm = () => {
 /* packages/ui/src/styles/global.css */
 
 @layer base {
-  /* Element selectors MUST be in @layer base to avoid leaking to glean-oak-app */
+  /* Element selectors MUST be in @layer base to avoid leaking to glean-hub-app */
   body {
     @apply font-body text-(--color-text-primary);
     background: var(--color-bg-app);
@@ -678,4 +678,4 @@ chore: bump dependencies
 - [Architecture](./architecture.md) — System design
 - [Design System](../packages/ui/DESIGN_SYSTEM.md) — Component specs & colors
 - [Codebase Summary](./codebase-summary.md) — File structure & metrics
-- [CLAUDE.md](../CLAUDE.md) — Quick start guide
+- [AGENTS.md](../AGENTS.md) — Quick start guide

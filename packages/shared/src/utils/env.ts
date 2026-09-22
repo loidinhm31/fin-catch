@@ -2,7 +2,7 @@
  * Environment configuration interface
  */
 export interface AppEnvironment {
-  VITE_GLEAN_OAK_SERVER_URL: string;
+  VITE_GLEAN_HUB_SERVER_URL: string;
   VITE_FIN_CATCH_APP_ID: string;
   VITE_FIN_CATCH_API_KEY: string;
   DEV: boolean;
@@ -14,7 +14,7 @@ export interface AppEnvironment {
  * Default values for environment variables
  */
 const ENV_DEFAULTS: Partial<AppEnvironment> = {
-  VITE_GLEAN_OAK_SERVER_URL: "http://localhost:3000",
+  VITE_GLEAN_HUB_SERVER_URL: "http://localhost:3000",
   VITE_FIN_CATCH_APP_ID: "fin-catch",
   VITE_FIN_CATCH_API_KEY: "",
   DEV: false,
@@ -89,9 +89,15 @@ class EnvironmentManager {
    * Get the sync server URL
    */
   get serverUrl(): string {
-    return this.get("VITE_GLEAN_OAK_SERVER_URL");
+    const env = this.getViteEnv();
+    if (env) {
+      if (typeof env.VITE_GLEAN_HUB_SERVER_URL === "string" && env.VITE_GLEAN_HUB_SERVER_URL) {
+        return env.VITE_GLEAN_HUB_SERVER_URL.replace(/\/+$/, "");
+      }
+    }
+    const fallback = ENV_DEFAULTS.VITE_GLEAN_HUB_SERVER_URL || "http://localhost:3000";
+    return fallback.replace(/\/+$/, "");
   }
-
   /**
    * Get the app ID
    */
