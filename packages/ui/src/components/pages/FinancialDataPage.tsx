@@ -135,9 +135,7 @@ export const FinancialDataPage: React.FC = () => {
       const request: GoldPremiumRequest = {
         from: dateToUnixTimestamp(dateRange.from),
         to: dateToUnixTimestamp(dateRange.to),
-        gold_price_id: "49",
         currency_code: "USD",
-        gold_source: "sjc",
         stock_source: "yahoo_finance",
       };
 

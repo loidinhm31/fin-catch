@@ -16,13 +16,14 @@ import {
   isValidDateRange,
   SJC_GOLD_TYPE_CATEGORIES,
 } from "@fin-catch/shared";
+import { getSources } from "@fin-catch/ui/services";
 
 export interface GoldQueryFormProps {
   onSubmit: (request: GoldPriceRequest) => void;
   isLoading?: boolean;
 }
 
-const goldSourceOptions = Object.entries(GOLD_SOURCE_LABELS).map(
+const fallbackGoldSourceOptions = Object.entries(GOLD_SOURCE_LABELS).map(
   ([value, label]) => ({
     value,
     label,
@@ -35,6 +36,7 @@ export const GoldQueryForm: React.FC<GoldQueryFormProps> = ({
 }) => {
   const { from, to } = getDefaultDateRange();
   const [showAlert, setShowAlert] = useState(false);
+  const [goldSourceOptions, setGoldSourceOptions] = useState(fallbackGoldSourceOptions);
 
   const {
     control,
@@ -47,12 +49,28 @@ export const GoldQueryForm: React.FC<GoldQueryFormProps> = ({
       goldPriceId: "1",
       fromDate: from,
       toDate: to,
-      source: "sjc" as GoldSource,
+      source: "tpb" as GoldSource,
     },
   });
 
   const selectedSource = watch("source");
   const [selectedCategoryIndex, setSelectedCategoryIndex] = useState("0");
+
+  useEffect(() => {
+    getSources()
+      .then((sourcesByType) => {
+        const goldSources = sourcesByType?.gold;
+        if (goldSources && goldSources.length > 0) {
+          setGoldSourceOptions(
+            goldSources.map((s) => ({
+              value: s,
+              label: (GOLD_SOURCE_LABELS as Record<string, string>)[s] || s.toUpperCase(),
+            })),
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Generate category options: "category_name (category_name_en)"
   const categoryOptions = useMemo(() => {
@@ -94,15 +112,13 @@ export const GoldQueryForm: React.FC<GoldQueryFormProps> = ({
   }, [selectedSource]);
 
   const handleFormSubmit = (data: GoldFormData) => {
-    // Validate date range
     if (!isValidDateRange(data.fromDate, data.toDate)) {
       setShowAlert(true);
       return;
     }
 
-    // Convert to API request format
     const request: GoldPriceRequest = {
-      gold_price_id: data.goldPriceId,
+      gold_price_id: data.source === "sjc" ? data.goldPriceId : "1",
       from: dateToUnixTimestamp(data.fromDate),
       to: dateToUnixTimestamp(data.toDate),
       source: data.source,
@@ -152,39 +168,43 @@ export const GoldQueryForm: React.FC<GoldQueryFormProps> = ({
         />
       </FormField>
 
-      {/* Gold Category Select */}
-      <FormField label="Gold Category" required htmlFor="gold-category">
-        <Select
-          id="gold-category"
-          value={selectedCategoryIndex}
-          onChange={setSelectedCategoryIndex}
-          options={categoryOptions}
-          fullWidth
-        />
-      </FormField>
+      {/* Gold Category Select (SJC only) */}
+      {selectedSource === "sjc" && (
+        <FormField label="Gold Category" required htmlFor="gold-category">
+          <Select
+            id="gold-category"
+            value={selectedCategoryIndex}
+            onChange={setSelectedCategoryIndex}
+            options={categoryOptions}
+            fullWidth
+          />
+        </FormField>
+      )}
 
-      {/* Gold Location Select */}
-      <FormField
-        label="Location"
-        error={errors.goldPriceId?.message}
-        required
-        htmlFor="gold-price-id"
-      >
-        <Controller
-          name="goldPriceId"
-          control={control}
-          rules={{ required: "Location is required" }}
-          render={({ field }) => (
-            <Select
-              {...field}
-              id="gold-price-id"
-              options={locationOptions}
-              error={!!errors.goldPriceId}
-              fullWidth
-            />
-          )}
-        />
-      </FormField>
+      {/* Gold Location Select (SJC only) */}
+      {selectedSource === "sjc" && (
+        <FormField
+          label="Location"
+          error={errors.goldPriceId?.message}
+          required
+          htmlFor="gold-price-id"
+        >
+          <Controller
+            name="goldPriceId"
+            control={control}
+            rules={{ required: "Location is required" }}
+            render={({ field }) => (
+              <Select
+                {...field}
+                id="gold-price-id"
+                options={locationOptions}
+                error={!!errors.goldPriceId}
+                fullWidth
+              />
+            )}
+          />
+        </FormField>
+      )}
 
       {/* Date Range Picker */}
       <Controller

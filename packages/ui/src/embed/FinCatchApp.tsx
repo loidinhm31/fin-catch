@@ -24,7 +24,7 @@ import {
 } from "@fin-catch/ui/adapters/shared";
 import { TauriDataAdapter } from "@fin-catch/ui/adapters/tauri";
 import type { FinCatchEmbedProps } from "./types";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { IPlatformServices, PlatformProvider } from "@fin-catch/ui/platform";
 import { AppShell } from "@fin-catch/ui/components/templates";
 import { BrowserRouter } from "react-router-dom";
@@ -81,13 +81,15 @@ export function FinCatchApp({
   registerLogoutCleanup,
 }: FinCatchEmbedProps) {
   const [dbReady, setDbReady] = useState(false);
+  const [tokensReady, setTokensReady] = useState(!embedded);
 
   useEffect(() => {
     setDbReady(false);
+    setTokensReady(!embedded);
     initDb(authTokens?.userId)
       .then(() => setDbReady(true))
       .catch(console.error);
-  }, [authTokens?.userId]);
+  }, [authTokens?.userId, embedded]);
 
   // Register logout cleanup with hub after DB is ready
   useEffect(() => {
@@ -149,10 +151,10 @@ export function FinCatchApp({
   }, [dbReady]);
 
   const isAuthenticated = !!(authTokens?.accessToken && authTokens?.refreshToken);
-  const autoSyncEnabled = dbReady && isAuthenticated && embedded;
+  const autoSyncEnabled = dbReady && tokensReady && isAuthenticated && embedded;
 
-  // If external auth tokens are provided, save them to the auth service
-  useEffect(() => {
+  // Write embedded SSO tokens before child auto-sync effects are allowed to run.
+  useLayoutEffect(() => {
     if (dbReady && authTokens?.accessToken && authTokens?.refreshToken) {
       platform.auth
         .saveTokensExternal?.(
@@ -160,6 +162,7 @@ export function FinCatchApp({
           authTokens.refreshToken,
           authTokens.userId || "",
         )
+        .then(() => setTokensReady(true))
         .catch(console.error);
     }
   }, [dbReady, authTokens, platform.auth]);

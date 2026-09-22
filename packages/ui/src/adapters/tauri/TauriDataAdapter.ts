@@ -56,7 +56,7 @@ export class TauriDataAdapter implements IDataService {
       serviceLogger.marketError("Native gold price fetch failed");
       return {
         gold_price_id: request.gold_price_id,
-        source: request.source || "sjc",
+        source: request.source || "tpb",
         status: "error",
         error: error instanceof Error ? error.message : String(error),
       };

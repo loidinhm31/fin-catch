@@ -5,7 +5,7 @@ export type Resolution = "1" | "5" | "15" | "30" | "60" | "1D" | "1W" | "1M";
 export type StockSource = "vndirect" | "ssi" | "yahoo_finance" | "dnse";
 
 // Gold data sources
-export type GoldSource = "sjc";
+export type GoldSource = "sjc" | "tpb";
 
 // Data type enum
 export type DataType = "stock" | "gold";
@@ -118,6 +118,7 @@ export const STOCK_SOURCE_LABELS: Record<StockSource, string> = {
 
 // Gold source labels
 export const GOLD_SOURCE_LABELS: Record<GoldSource, string> = {
+  tpb: "TPB Bank",
   sjc: "SJC Gold",
 };
 
