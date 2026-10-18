@@ -1,11 +1,8 @@
+node_modules
+dist
+.env
+.env.*.local
 .turbo
 .shared
 .agent
 .claude
-node_modules
-
-packages/**/node_modules
-packages/**/dist
-apps/**/node_modules
-apps/**/dist
-apps/**/.turbo
