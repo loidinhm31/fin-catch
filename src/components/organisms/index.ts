@@ -20,6 +20,7 @@ export * from "./ServerDisconnectedOverlay";
 export * from "./StockChartResponsive";
 export * from "./StockQueryForm";
 export * from "./SyncSettings";
+export * from "./BackupSettings";
 export * from "./SellEntryModal";
 export * from "./SellHistorySection";
 export * from "./Sidebar";
