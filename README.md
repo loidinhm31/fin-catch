@@ -79,6 +79,18 @@ fin-catch/
 | `pnpm lint` | Run ESLint |
 | `pnpm clean` | Clean build output |
 
+## Money Insight Capital Bridge
+
+`fin-catch` can pull read-only Investment account transfer flows from `money-insight` via `GET /api/v1/sync/fin-catch/linked/money-insight/investment-flows` (deliberate cross-app read exception; requires the `fin-catch` API key/JWT plus a `money-insight` app grant, returning `401`/`403`/`404`).
+
+- **Review Inbox (`CapitalImportInbox`)**: Available from the Capital Account card even when the profile has 0 portfolios. Classifies live flows into `New`, `Changed`, `Gone`, `Conflicts`, and `Ignored` using deterministic RFC 4122 UUIDv5 IDs (`mi:<legTxId>`, `mi-ignore:<legTxId>` under namespace `63535aca-9ae7-4c5b-9c31-9703ada90e62`).
+- **Linking & Lifecycle**: `Link` suggests unlinked manual rows within `±0.5%` / `±3d` and offers a `"Choose another unlinked manual row"` fallback picker (`Select`). Linked manual rows preserve their original amount/date, support `"Keep manual & update fingerprint"` vs `"Overwrite with MI"` on `Changed`, and support `Unlink` (restoring `source: "manual"` and clearing `sourceRef`/`sourceFingerprint`) on `Gone`. `Gone` and `Conflicts` are review-only and never auto-applied.
+- **Ignore Persistence**: Ignore decisions live in the synced `capitalImportDecisions` Dexie v4 table so they survive 60-day tombstone purges and site-data wipes across devices.
+- **Reconciliation & Gain/Loss Panel (`CapitalReconciliationPanel`)**: Read-only collapsible summary showing per-currency native sums, base-currency match status, separate `Linked Variance` and FX drift, separate `fcManualOnlyNet` and `initialBalanceTotals`, Money Insight `nonTransferTotals` (including `balance_adjustment`), and realized returns including `couponPayments`.
+- **Auth & Outage States**: `403` keeps the Capital Account card clean, hides the reconciliation panel, and shows `"Grant Money Insight access to this account"` inside the inbox; unreachable server states surface `FLOWS_UNAVAILABLE` with zero writes.
+- **Backup & Restore (Partial / Beta)**: Settings exposes local JSON v1 capital backup (`fin-catch-capital-backup`) for `portfolios`, `portfolioEntries`, `sellTransactions`, `couponPayments`, and `capitalTransactions` with FK remapping into an empty DB.
+- **Deployment Ordering**: Publish `fin-catch-app-schema.json` (adding nullable `source*` fields and `capitalImportDecisions`) via `PUT /api/v1/apps/fin-catch/schema` with `expectedSchemaVersion` **before** shipping the updated `fin-catch` client build.
+
 ## Testing
 
 **Framework**: Vitest + jsdom
