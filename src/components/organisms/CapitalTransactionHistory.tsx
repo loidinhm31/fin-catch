@@ -1,5 +1,6 @@
 import React from "react";
 import { CapitalTransaction, CapitalTransactionType } from "../../shared";
+import { Badge } from "../atoms";
 
 export interface CapitalTransactionHistoryProps {
   transactions: CapitalTransaction[];
@@ -70,12 +71,19 @@ export const CapitalTransactionHistory: React.FC<
             }}
           >
             <div className="flex items-center gap-3">
-              <span
-                className="text-xs px-2 py-0.5 rounded font-semibold"
-                style={{ background: colors.bg, color: colors.color }}
-              >
-                {TYPE_LABELS[tx.type]}
-              </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span
+                  className="text-xs px-2 py-0.5 rounded font-semibold"
+                  style={{ background: colors.bg, color: colors.color }}
+                >
+                  {TYPE_LABELS[tx.type]}
+                </span>
+                {tx.source === "money-insight" && (
+                  <Badge variant="primary" className="text-[10px] px-1.5 py-0">
+                    from Money Insight
+                  </Badge>
+                )}
+              </div>
               <div>
                 <div
                   className="text-xs"

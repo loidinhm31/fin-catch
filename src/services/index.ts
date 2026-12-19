@@ -78,6 +78,9 @@ export async function createCouponPayment(payment: BondCouponPayment): Promise<s
 export async function listCouponPayments(entryId: string): Promise<BondCouponPayment[]> {
   return getCouponPaymentService().listCouponPayments(entryId);
 }
+export async function listAllCouponPayments(): Promise<BondCouponPayment[]> {
+  return getCouponPaymentService().listAllCouponPayments();
+}
 export async function updateCouponPayment(payment: BondCouponPayment): Promise<void> {
   return getCouponPaymentService().updateCouponPayment(payment);
 }
@@ -161,6 +164,9 @@ export async function listSellTransactionsByEntry(entryId: string): Promise<Sell
 }
 export async function listSellTransactionsByPortfolio(portfolioId: string): Promise<SellTransaction[]> {
   return getSellTransactionService().listByPortfolio(portfolioId);
+}
+export async function listAllSellTransactions(): Promise<SellTransaction[]> {
+  return getSellTransactionService().listAllSellTransactions();
 }
 export async function deleteSellTransaction(id: string): Promise<void> {
   return getSellTransactionService().deleteSellTransaction(id);

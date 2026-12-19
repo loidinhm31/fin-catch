@@ -19,6 +19,13 @@ export class IndexedDBCouponPaymentAdapter implements ICouponPaymentService {
     return payments.sort((a, b) => a.paymentDate - b.paymentDate);
   }
 
+  async listAllCouponPayments(): Promise<BondCouponPayment[]> {
+    const payments = await getDb().couponPayments
+      .filter((p) => !p.deleted)
+      .toArray();
+    return payments.sort((a, b) => a.paymentDate - b.paymentDate);
+  }
+
   async updateCouponPayment(payment: BondCouponPayment): Promise<void> {
     const existing = await getDb().couponPayments.get(payment.id);
     if (!existing) {

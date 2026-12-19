@@ -2,6 +2,8 @@ export * from "./AddEditCouponModal";
 export * from "./AddEditEntryModal";
 export * from "./AlertSettings";
 export * from "./CapitalAccountCard";
+export * from "./CapitalImportInbox";
+export * from "./CapitalReconciliationPanel";
 export * from "./CapitalTransactionHistory";
 export * from "./ChartDialog";
 export * from "./CreatePortfolioModal";

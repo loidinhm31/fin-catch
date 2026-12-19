@@ -1,12 +1,33 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Wallet } from "lucide-react";
-import { CurrencyCode, PortfolioEntry } from "../../shared";
-import { formatCurrency as formatCurrencyUtil } from "../../utils";
-import { getPreference, setPreference } from "../../utils";
+import {
+  BondCouponPayment,
+  CurrencyCode,
+  PortfolioEntry,
+  SellTransaction,
+} from "../../shared";
+import {
+  listAllCouponPayments,
+  listAllSellTransactions,
+} from "../../services";
+import {
+  formatCurrency as formatCurrencyUtil,
+  getExchangeRate,
+  getPreference,
+  isSupportedCurrency,
+  setPreference,
+} from "../../utils";
+import {
+  collectReconciliationCurrencies,
+  computeCapitalReconciliationSummary,
+  type RatesToBaseMap,
+} from "../../utils/capital-reconciliation-summary";
 import { ConfirmDialog, CubeShape } from "../atoms";
 import {
   AddEditEntryModal,
   CapitalAccountCard,
+  CapitalImportInbox,
+  CapitalReconciliationPanel,
   CapitalTransactionHistory,
   CreatePortfolioModal,
   CurrencySelectorSection,
@@ -20,6 +41,7 @@ import {
 import { AlertModeSelector } from "../molecules";
 import {
   useCapitalAccount,
+  useCapitalImport,
   useHoldingsPerformance,
   usePortfolioEntries,
   usePortfolioPerformance,
@@ -69,6 +91,132 @@ export const PortfolioPage: React.FC = () => {
     refresh: refreshCapital,
   } = useCapitalAccount(displayCurrency);
 
+  const capitalImport = useCapitalImport(displayCurrency, refreshCapital);
+  const { refresh: refreshCapitalImport } = capitalImport;
+
+  useEffect(() => {
+    void refreshCapitalImport();
+  }, [refreshCapitalImport]);
+
+  const importInboxCount =
+    capitalImport.groups.new.length +
+    capitalImport.groups.changed.length +
+    capitalImport.groups.gone.length +
+    capitalImport.groups.conflicts.length;
+
+  // Reconciliation supporting data (loaded only when MI flows are ready)
+  const [allSellTransactions, setAllSellTransactions] = useState<SellTransaction[]>([]);
+  const [allCouponPayments, setAllCouponPayments] = useState<BondCouponPayment[]>([]);
+  const [returnsLoadError, setReturnsLoadError] = useState<string | null>(null);
+  const [ratesState, setRatesState] = useState<{
+    baseCurrency: CurrencyCode;
+    rates: RatesToBaseMap;
+  }>({ baseCurrency: displayCurrency, rates: {} });
+  const [reconciliationRev, setReconciliationRev] = useState(0);
+
+  const isFlowsReady =
+    capitalImport.status === "ready" && capitalImport.flowsSummary !== null;
+
+  useEffect(() => {
+    if (!isFlowsReady) return;
+    let cancelled = false;
+    setReturnsLoadError(null);
+    void Promise.all([listAllSellTransactions(), listAllCouponPayments()])
+      .then(([sells, coupons]) => {
+        if (cancelled) return;
+        setAllSellTransactions(sells);
+        setAllCouponPayments(coupons);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error("Failed to load realized returns for reconciliation:", err);
+        setReturnsLoadError(
+          err instanceof Error ? err.message : "Unable to read local database",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isFlowsReady, capitalImport.flowsSummary, reconciliationRev]);
+
+  const neededCurrenciesKey = useMemo(() => {
+    if (!isFlowsReady || !capitalImport.flowsSummary) return "";
+    return collectReconciliationCurrencies({
+      flowsSummary: capitalImport.flowsSummary,
+      capitalTransactions,
+      sellTransactions: allSellTransactions,
+      couponPayments: allCouponPayments,
+      baseCurrency: displayCurrency,
+    }).join(",");
+  }, [
+    isFlowsReady,
+    capitalImport.flowsSummary,
+    capitalTransactions,
+    allSellTransactions,
+    allCouponPayments,
+    displayCurrency,
+  ]);
+
+  useEffect(() => {
+    if (!isFlowsReady || !neededCurrenciesKey) {
+      setRatesState({ baseCurrency: displayCurrency, rates: {} });
+      return;
+    }
+    const currencies = neededCurrenciesKey
+      .split(",")
+      .filter((c): c is CurrencyCode => isSupportedCurrency(c));
+    if (currencies.length === 0) {
+      setRatesState({ baseCurrency: displayCurrency, rates: {} });
+      return;
+    }
+    setRatesState((prev) =>
+      prev.baseCurrency === displayCurrency
+        ? prev
+        : { baseCurrency: displayCurrency, rates: {} },
+    );
+    let cancelled = false;
+    void Promise.allSettled(
+      currencies.map(async (curr) => ({
+        curr,
+        rate: await getExchangeRate(curr, displayCurrency),
+      })),
+    ).then((results) => {
+      if (cancelled) return;
+      const next: RatesToBaseMap = {};
+      for (const res of results) {
+        if (res.status === "fulfilled") {
+          next[res.value.curr] = res.value.rate;
+        }
+      }
+      setRatesState({ baseCurrency: displayCurrency, rates: next });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isFlowsReady, neededCurrenciesKey, displayCurrency]);
+
+  const reconciliationSummary = useMemo(() => {
+    if (!isFlowsReady || !capitalImport.flowsSummary) return null;
+    const activeRatesToBase =
+      ratesState.baseCurrency === displayCurrency ? ratesState.rates : {};
+    return computeCapitalReconciliationSummary({
+      flowsSummary: capitalImport.flowsSummary,
+      capitalTransactions,
+      sellTransactions: allSellTransactions,
+      couponPayments: allCouponPayments,
+      baseCurrency: displayCurrency,
+      ratesToBase: activeRatesToBase,
+    });
+  }, [
+    isFlowsReady,
+    capitalImport.flowsSummary,
+    capitalTransactions,
+    allSellTransactions,
+    allCouponPayments,
+    displayCurrency,
+    ratesState,
+  ]);
+
   // Modal state
   const [showCreatePortfolio, setShowCreatePortfolio] = useState(false);
   const [editingPortfolio, setEditingPortfolio] = useState<
@@ -84,6 +232,7 @@ export const PortfolioPage: React.FC = () => {
 
   // Capital modal state
   const [capitalModalType, setCapitalModalType] = useState<"pay-in" | "withdraw" | null>(null);
+  const [showImportInbox, setShowImportInbox] = useState(false);
 
   // Capital history visibility
   const [showCapitalHistory, setShowCapitalHistory] = useState(false);
@@ -113,6 +262,7 @@ export const PortfolioPage: React.FC = () => {
     try {
       await deletePortfolio(portfolioToDelete);
       setPortfolioToDelete(null);
+      setReconciliationRev((r) => r + 1);
     } catch (err) {
       console.error("Failed to delete portfolio:", err);
     }
@@ -224,48 +374,59 @@ export const PortfolioPage: React.FC = () => {
             </div>
           )}
 
-          {selectedPortfolio && (
-            <>
-              {/* Capital Account */}
-              {capitalSummary && (
-                <CapitalAccountCard
-                  summary={capitalSummary}
-                  formatCurrency={formatCurrency}
-                  onPayIn={() => setCapitalModalType("pay-in")}
-                  onWithdraw={() => setCapitalModalType("withdraw")}
-                />
-              )}
+          {/* Capital Account (visible even with 0 portfolios) */}
+          {capitalSummary && (
+            <CapitalAccountCard
+              summary={capitalSummary}
+              formatCurrency={formatCurrency}
+              onPayIn={() => setCapitalModalType("pay-in")}
+              onWithdraw={() => setCapitalModalType("withdraw")}
+              importCount={importInboxCount}
+              onOpenImportInbox={() => setShowImportInbox(true)}
+              reconciliationPanel={
+                reconciliationSummary ? (
+                  <CapitalReconciliationPanel
+                    summary={reconciliationSummary}
+                    formatCurrency={formatCurrency}
+                    returnsLoadError={returnsLoadError}
+                  />
+                ) : undefined
+              }
+            />
+          )}
 
-              {/* Capital Transaction History (collapsible) */}
-              {capitalTransactions.length > 0 && (
-                <div className="mb-6">
-                  <button
-                    onClick={() => setShowCapitalHistory((v) => !v)}
-                    className="flex items-center gap-2 mb-2"
-                    style={{
-                      fontSize: "var(--text-sm)",
-                      color: "var(--color-text-secondary)",
-                    }}
-                  >
-                    {showCapitalHistory ? (
-                      <ChevronUp className="w-4 h-4" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4" />
-                    )}
-                    Capital History ({capitalTransactions.length})
-                  </button>
-                  {showCapitalHistory && (
-                    <div className="glass-card p-4">
-                      <CapitalTransactionHistory
-                        transactions={capitalTransactions}
-                        displayCurrency={displayCurrency}
-                        formatDate={formatDate}
-                      />
-                    </div>
-                  )}
+          {/* Capital Transaction History (collapsible, visible even with 0 portfolios) */}
+          {capitalTransactions.length > 0 && (
+            <div className="mb-6">
+              <button
+                onClick={() => setShowCapitalHistory((v) => !v)}
+                className="flex items-center gap-2 mb-2"
+                style={{
+                  fontSize: "var(--text-sm)",
+                  color: "var(--color-text-secondary)",
+                }}
+              >
+                {showCapitalHistory ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+                Capital History ({capitalTransactions.length})
+              </button>
+              {showCapitalHistory && (
+                <div className="glass-card p-4">
+                  <CapitalTransactionHistory
+                    transactions={capitalTransactions}
+                    displayCurrency={displayCurrency}
+                    formatDate={formatDate}
+                  />
                 </div>
               )}
+            </div>
+          )}
 
+          {selectedPortfolio && (
+            <>
               {/* Performance Summary */}
               {performance && (
                 <PerformanceSummaryCard
@@ -312,12 +473,16 @@ export const PortfolioPage: React.FC = () => {
                   setShowAddEntry(true);
                 }}
                 onEdit={handleEditEntry}
-                onDelete={deleteEntry}
+                onDelete={async (entryId) => {
+                  await deleteEntry(entryId);
+                  setReconciliationRev((r) => r + 1);
+                }}
                 onSell={handleSellEntry}
                 onPaymentsChange={() => {
                   if (selectedPortfolioId) {
                     loadEntries(selectedPortfolioId);
                   }
+                  setReconciliationRev((r) => r + 1);
                 }}
                 formatCurrency={formatCurrency}
                 formatPercentage={formatPercentage}
@@ -413,6 +578,7 @@ export const PortfolioPage: React.FC = () => {
           setSellingEntry(null);
           if (selectedPortfolioId) loadEntries(selectedPortfolioId);
           refreshCapital();
+          setReconciliationRev((r) => r + 1);
         }}
         entry={sellingEntry}
         baseCurrency={displayCurrency}
@@ -428,9 +594,36 @@ export const PortfolioPage: React.FC = () => {
           } else {
             await withdraw(amount, currency, date, notes);
           }
+          if (isFlowsReady) {
+            void refreshCapitalImport();
+          }
         }}
         availableCapital={capitalSummary?.availableCapital}
         baseCurrency={displayCurrency}
+      />
+
+      <CapitalImportInbox
+        isOpen={showImportInbox}
+        onClose={() => setShowImportInbox(false)}
+        baseCurrency={displayCurrency}
+        status={capitalImport.status}
+        error={capitalImport.error}
+        errorCode={capitalImport.errorCode}
+        groups={capitalImport.groups}
+        onRefresh={capitalImport.refresh}
+        onImportOne={capitalImport.importOne}
+        onImportAllWithoutSuggestions={capitalImport.importAllWithoutSuggestions}
+        onLinkOne={capitalImport.linkOne}
+        onUnlinkOne={capitalImport.unlinkOne}
+        onIgnoreOne={capitalImport.ignoreOne}
+        onUnignoreOne={capitalImport.unignoreOne}
+        onApplyChanged={capitalImport.applyChanged}
+        onApplyChangedKeepManual={capitalImport.applyChangedKeepManual}
+        onApplyAllChanged={capitalImport.applyAllChanged}
+        onApplyGone={capitalImport.applyGone}
+        onApplyAllGone={capitalImport.applyAllGone}
+        onKeepConflict={capitalImport.keepConflict}
+        formatDate={formatDate}
       />
     </div>
   );
