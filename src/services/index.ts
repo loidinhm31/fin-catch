@@ -13,6 +13,7 @@ import {
   SellTransaction,
   CapitalTransaction,
   CapitalImportDecision,
+  InvestmentFlowsResponse,
   AuthResponse,
   AuthStatus,
   SyncConfig,
@@ -29,6 +30,7 @@ import {
   getSyncService,
   getSellTransactionService,
   getCapitalService,
+  getInvestmentFlowService,
 } from "../adapters/factory";
 import type { CapitalTransactionLink } from "../adapters/factory/interfaces/ICapitalService";
 
@@ -199,4 +201,9 @@ export async function ignoreImport(sourceRef: string, id: string): Promise<strin
 }
 export async function unignoreImport(id: string): Promise<void> {
   return getCapitalService().unignoreImport(id);
+}
+
+// Money Insight investment flow projection (read-only)
+export async function fetchInvestmentFlows(): Promise<InvestmentFlowsResponse> {
+  return getInvestmentFlowService().fetchInvestmentFlows();
 }

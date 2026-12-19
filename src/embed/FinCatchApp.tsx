@@ -17,6 +17,7 @@ import {
   initDb,
 } from "../adapters/web";
 import {
+  InvestmentFlowAdapter,
   MarketDataAdapter,
   QmServerAuthAdapter,
   QmServerDataAdapter,
@@ -36,6 +37,7 @@ import {
   setCapitalService,
   setCouponPaymentService,
   setDataService,
+  setInvestmentFlowService,
   setMarketDataService,
   setPortfolioEntryService,
   setPortfolioService,
@@ -126,6 +128,9 @@ export function FinCatchApp({
     // Auth service - single source of truth for tokens
     const auth = new QmServerAuthAdapter();
     setAuthService(auth);
+
+    // Read-only Money Insight investment flow projection client
+    setInvestmentFlowService(new InvestmentFlowAdapter(auth));
 
     // Sync service - configured with auth token provider and dynamic config
     const syncAdapter = new IndexedDBSyncAdapter({

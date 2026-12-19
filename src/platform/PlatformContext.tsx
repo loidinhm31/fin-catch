@@ -3,6 +3,7 @@ import type {
   IAuthService,
   ICouponPaymentService,
   IDataService,
+  IInvestmentFlowService,
   IMarketDataService,
   IPortfolioEntryService,
   IPortfolioService,
@@ -25,6 +26,8 @@ export interface IPlatformServices {
   trading?: ITradingAuthService;
   /** Market data streaming service (optional - requires trading session) */
   marketData?: IMarketDataService;
+  /** Read-only Money Insight investment flow projection service (optional) */
+  investmentFlow?: IInvestmentFlowService;
 }
 
 /**

@@ -1,5 +1,6 @@
 export * from "./useAuth";
 export * from "./useCapitalAccount";
+export * from "./useCapitalImport";
 export * from "./useCouponPayments";
 export * from "./useCurrencyPreference";
 export * from "./useErrorBoundary";

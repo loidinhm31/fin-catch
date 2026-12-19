@@ -8,3 +8,4 @@ export type { ITradingAuthService } from "./ITradingAuthService";
 export type { IMarketDataService } from "./IMarketDataService";
 export type { ISellTransactionService } from "./ISellTransactionService";
 export type { ICapitalService } from "./ICapitalService";
+export type { IInvestmentFlowService } from "./IInvestmentFlowService";
