@@ -221,4 +221,134 @@ describe("IndexedDBSyncAdapter — conflict-aware markSynced", () => {
     await adapter.syncNow();
     expect(markSynced).not.toHaveBeenCalled();
   });
+
+  it("does not mark failed push records as synced (keyed by tableName:rowId)", async () => {
+    const markSynced = vi.fn().mockResolvedValue(undefined);
+    const mockStorage = {
+      getPendingChanges: vi.fn().mockResolvedValue([
+        { tableName: "capitalTransactions", rowId: "shared-id", data: {}, version: 1, deleted: false },
+        { tableName: "capitalImportDecisions", rowId: "shared-id", data: {}, version: 1, deleted: false },
+        { tableName: "capitalImportDecisions", rowId: "dec-fail", data: {}, version: 1, deleted: true },
+        { tableName: "portfolios", rowId: "port-conflict", data: {}, version: 1, deleted: false },
+      ]),
+      getCheckpoint: vi.fn().mockResolvedValue(undefined),
+      markSynced,
+      saveCheckpoint: vi.fn().mockResolvedValue(undefined),
+      saveLastSyncAt: vi.fn().mockResolvedValue(undefined),
+      applyRemoteChanges: vi.fn().mockResolvedValue(undefined),
+      getPendingChangesCount: vi.fn().mockResolvedValue(0),
+      getLastSyncAt: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mockClient = {
+      isAuthenticated: vi.fn().mockReturnValue(true),
+      setTokens: vi.fn(),
+      delta: vi.fn().mockResolvedValue({
+        push: {
+          synced: 1,
+          conflicts: [
+            { tableName: "portfolios", rowId: "port-conflict", clientVersion: 1, serverVersion: 2 },
+          ],
+          failures: [
+            { tableName: "capitalImportDecisions", rowId: "shared-id", error: "Unknown table" },
+            { tableName: "capitalImportDecisions", rowId: "dec-fail", error: "Server error" },
+          ],
+          serverTimestamp: "2026-01-01T00:00:00Z",
+        },
+        pull: {
+          records: [],
+          checkpoint: { timestamp: 0, offset: 0 },
+          hasMore: false,
+        },
+      }),
+    };
+
+    const { IndexedDBSyncAdapter } = await import("./IndexedDBSyncAdapter");
+    const adapter = new IndexedDBSyncAdapter({
+      getConfig: () => ({ serverUrl: "http://test", appId: "test", apiKey: "key" }),
+      getTokens: async () => ({ accessToken: "tok", refreshToken: "ref", userId: "u1" }),
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (adapter as any).storage = mockStorage;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (adapter as any).client = mockClient;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (adapter as any).lastConfigHash = "http://test|test|key";
+
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const result = await adapter.syncNow();
+    expect(result.success).toBe(true);
+    expect(markSynced).toHaveBeenCalledTimes(1);
+    expect(markSynced).toHaveBeenCalledWith([
+      { tableName: "capitalTransactions", rowId: "shared-id" },
+    ]);
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[IndexedDBSyncAdapter] Push failures:",
+      [
+        {
+          tableName: "capitalImportDecisions",
+          rowId: "shared-id",
+          error: "Unknown table",
+        },
+        {
+          tableName: "capitalImportDecisions",
+          rowId: "dec-fail",
+          error: "Server error",
+        },
+      ],
+    );
+    warnSpy.mockRestore();
+  });
+
+  it("skips markSynced when all pending records fail", async () => {
+    const markSynced = vi.fn().mockResolvedValue(undefined);
+    const mockStorage = {
+      getPendingChanges: vi.fn().mockResolvedValue([
+        { tableName: "capitalImportDecisions", rowId: "dec-1", data: {}, version: 1, deleted: false },
+      ]),
+      getCheckpoint: vi.fn().mockResolvedValue(undefined),
+      markSynced,
+      saveCheckpoint: vi.fn().mockResolvedValue(undefined),
+      saveLastSyncAt: vi.fn().mockResolvedValue(undefined),
+      applyRemoteChanges: vi.fn().mockResolvedValue(undefined),
+      getPendingChangesCount: vi.fn().mockResolvedValue(0),
+      getLastSyncAt: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mockClient = {
+      isAuthenticated: vi.fn().mockReturnValue(true),
+      setTokens: vi.fn(),
+      delta: vi.fn().mockResolvedValue({
+        push: {
+          synced: 0,
+          conflicts: [],
+          failures: [
+            { tableName: "capitalImportDecisions", rowId: "dec-1", error: "Table missing" },
+          ],
+          serverTimestamp: "2026-01-01T00:00:00Z",
+        },
+        pull: {
+          records: [],
+          checkpoint: { timestamp: 0, offset: 0 },
+          hasMore: false,
+        },
+      }),
+    };
+
+    const { IndexedDBSyncAdapter } = await import("./IndexedDBSyncAdapter");
+    const adapter = new IndexedDBSyncAdapter({
+      getConfig: () => ({ serverUrl: "http://test", appId: "test", apiKey: "key" }),
+      getTokens: async () => ({ accessToken: "tok", refreshToken: "ref", userId: "u1" }),
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (adapter as any).storage = mockStorage;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (adapter as any).client = mockClient;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (adapter as any).lastConfigHash = "http://test|test|key";
+
+    await adapter.syncNow();
+    expect(markSynced).not.toHaveBeenCalled();
+  });
 });

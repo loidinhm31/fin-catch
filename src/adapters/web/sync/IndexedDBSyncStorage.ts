@@ -171,6 +171,9 @@ export class IndexedDBSyncStorage {
             baseCurrencyAmount: tx.baseCurrencyAmount,
             referenceId: tx.referenceId,
             notes: tx.notes,
+            source: tx.source ?? null,
+            sourceRef: tx.sourceRef ?? null,
+            sourceFingerprint: tx.sourceFingerprint ?? null,
             date: tx.date,
             createdAt: tx.createdAt,
           },
@@ -180,7 +183,25 @@ export class IndexedDBSyncStorage {
       }
     }
 
-    // 6. Get pending deletes from _pendingChanges table
+    // 6. Get unsynced capital import decisions (syncedAt is undefined)
+    const importDecisions = await getDb().capitalImportDecisions.toArray();
+    for (const decision of importDecisions) {
+      if (decision.syncedAt === undefined || decision.syncedAt === null) {
+        records.push({
+          tableName: "capitalImportDecisions",
+          rowId: decision.id,
+          data: {
+            sourceRef: decision.sourceRef,
+            decision: decision.decision,
+            decidedAt: decision.decidedAt,
+          },
+          version: decision.syncVersion || 1,
+          deleted: false,
+        });
+      }
+    }
+
+    // 7. Get pending deletes from _pendingChanges table
     const pendingDeletes = await getDb()._pendingChanges
       .filter((change) => change.operation === "delete")
       .toArray();
@@ -231,6 +252,12 @@ export class IndexedDBSyncStorage {
     const capitalTxs = await getDb().capitalTransactions.toArray();
     count += capitalTxs.filter(
       (t) => t.syncedAt === undefined || t.syncedAt === null,
+    ).length;
+
+    // Count unsynced capital import decisions
+    const importDecisions = await getDb().capitalImportDecisions.toArray();
+    count += importDecisions.filter(
+      (d) => d.syncedAt === undefined || d.syncedAt === null,
     ).length;
 
     // Count pending deletes
@@ -302,6 +329,7 @@ export class IndexedDBSyncStorage {
         getDb().couponPayments,
         getDb().sellTransactions,
         getDb().capitalTransactions,
+        getDb().capitalImportDecisions,
       ],
       async () => {
         for (const { tableName, rowId } of recordIds) {
@@ -367,6 +395,7 @@ export class IndexedDBSyncStorage {
         getDb().couponPayments,
         getDb().sellTransactions,
         getDb().capitalTransactions,
+        getDb().capitalImportDecisions,
       ],
       async () => {
         // Apply non-deleted first
@@ -426,14 +455,54 @@ export class IndexedDBSyncStorage {
         break;
       }
       case "capitalTransactions": {
-        const { type, amount, date, currency, baseCurrencyAmount } =
-          record.data as Record<string, unknown>;
+        const {
+          type,
+          amount,
+          date,
+          currency,
+          baseCurrencyAmount,
+          source,
+          sourceRef,
+          sourceFingerprint,
+        } = record.data as Record<string, unknown>;
         const validTypes = ["pay-in", "withdraw", "buy-deduction", "sell-credit"];
         if (!type || !validTypes.includes(type as string)) return false;
         if (typeof amount !== "number") return false;
         if (typeof date !== "number") return false;
         if (typeof baseCurrencyAmount !== "number") return false;
         if (!currency || typeof currency !== "string") return false;
+        if (
+          source !== undefined &&
+          source !== null &&
+          source !== "manual" &&
+          source !== "money-insight"
+        ) {
+          return false;
+        }
+        if (
+          sourceRef !== undefined &&
+          sourceRef !== null &&
+          typeof sourceRef !== "string"
+        ) {
+          return false;
+        }
+        if (
+          sourceFingerprint !== undefined &&
+          sourceFingerprint !== null &&
+          typeof sourceFingerprint !== "string"
+        ) {
+          return false;
+        }
+        break;
+      }
+      case "capitalImportDecisions": {
+        const { sourceRef, decision, decidedAt } =
+          record.data as Record<string, unknown>;
+        if (!sourceRef || typeof sourceRef !== "string") return false;
+        if (decision !== "ignored") return false;
+        if (typeof decidedAt !== "number" || !Number.isFinite(decidedAt)) {
+          return false;
+        }
         break;
       }
       default:
@@ -485,8 +554,15 @@ export class IndexedDBSyncStorage {
       delete data.entrySyncUuid;
     }
 
-    // Ensure createdAt exists (use current time as fallback)
-    if (!data.createdAt) {
+    // Normalize cleared nullable optional fields on capitalTransactions
+    if (record.tableName === "capitalTransactions") {
+      if (data.source === null) delete data.source;
+      if (data.sourceRef === null) delete data.sourceRef;
+      if (data.sourceFingerprint === null) delete data.sourceFingerprint;
+    }
+
+    // Ensure createdAt exists on entity tables that track it (use current time as fallback)
+    if (record.tableName !== "capitalImportDecisions" && !data.createdAt) {
       data.createdAt = syncedAt;
     }
 
@@ -594,6 +670,8 @@ export class IndexedDBSyncStorage {
         return getDb().sellTransactions;
       case "capitalTransactions":
         return getDb().capitalTransactions;
+      case "capitalImportDecisions":
+        return getDb().capitalImportDecisions;
       default:
         return undefined;
     }
@@ -615,6 +693,8 @@ export class IndexedDBSyncStorage {
       case "sellTransactions":
         return 2;
       case "capitalTransactions":
+        return 2;
+      case "capitalImportDecisions":
         return 2;
       default:
         return 99;

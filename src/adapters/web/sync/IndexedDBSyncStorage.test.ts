@@ -178,6 +178,55 @@ describe("IndexedDBSyncStorage.validatePullRecord", () => {
       expect(validate(storage, makeRecord("capitalTransactions", { ...validCapital, referenceId: "entry-uuid" }))).toBe(true);
     });
 
+    it("accepts capital transaction with valid optional/nullable source fields", () => {
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalTransactions", {
+            ...validCapital,
+            source: "money-insight",
+            sourceRef: "mi-tx-1",
+            sourceFingerprint: "v1|pay-in|10000000|VND|1700000000",
+          }),
+        ),
+      ).toBe(true);
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalTransactions", {
+            ...validCapital,
+            source: "manual",
+            sourceRef: null,
+            sourceFingerprint: null,
+          }),
+        ),
+      ).toBe(true);
+    });
+
+    it("rejects unknown source or non-string sourceRef/sourceFingerprint", () => {
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalTransactions", { ...validCapital, source: "bank" }),
+        ),
+      ).toBe(false);
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalTransactions", { ...validCapital, sourceRef: 123 }),
+        ),
+      ).toBe(false);
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalTransactions", {
+            ...validCapital,
+            sourceFingerprint: { hash: "x" },
+          }),
+        ),
+      ).toBe(false);
+    });
+
     it("rejects unknown type", () => {
       expect(validate(storage, makeRecord("capitalTransactions", { ...validCapital, type: "transfer" }))).toBe(false);
     });
@@ -202,6 +251,102 @@ describe("IndexedDBSyncStorage.validatePullRecord", () => {
     it("rejects missing currency", () => {
       const { currency: _, ...withoutCurrency } = validCapital;
       expect(validate(storage, makeRecord("capitalTransactions", withoutCurrency))).toBe(false);
+    });
+  });
+
+  // capitalImportDecisions
+  describe("capitalImportDecisions", () => {
+    const validDecision = {
+      sourceRef: "mi-tx-1",
+      decision: "ignored",
+      decidedAt: 1700000000,
+    };
+
+    it("accepts valid capital import decision", () => {
+      expect(
+        validate(storage, makeRecord("capitalImportDecisions", validDecision)),
+      ).toBe(true);
+    });
+
+    it("rejects missing, empty, or non-string sourceRef", () => {
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalImportDecisions", {
+            decision: "ignored",
+            decidedAt: 1700000000,
+          }),
+        ),
+      ).toBe(false);
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalImportDecisions", {
+            ...validDecision,
+            sourceRef: "",
+          }),
+        ),
+      ).toBe(false);
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalImportDecisions", {
+            ...validDecision,
+            sourceRef: 42,
+          }),
+        ),
+      ).toBe(false);
+    });
+
+    it("rejects invalid decision value", () => {
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalImportDecisions", {
+            ...validDecision,
+            decision: "accepted",
+          }),
+        ),
+      ).toBe(false);
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalImportDecisions", {
+            sourceRef: "mi-tx-1",
+            decidedAt: 1700000000,
+          }),
+        ),
+      ).toBe(false);
+    });
+
+    it("rejects missing, non-number, or non-finite decidedAt", () => {
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalImportDecisions", {
+            sourceRef: "mi-tx-1",
+            decision: "ignored",
+          }),
+        ),
+      ).toBe(false);
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalImportDecisions", {
+            ...validDecision,
+            decidedAt: "1700000000",
+          }),
+        ),
+      ).toBe(false);
+      expect(
+        validate(
+          storage,
+          makeRecord("capitalImportDecisions", {
+            ...validDecision,
+            decidedAt: Number.NaN,
+          }),
+        ),
+      ).toBe(false);
     });
   });
 });

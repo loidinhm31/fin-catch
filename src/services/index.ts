@@ -12,6 +12,7 @@ import {
   BondCouponPayment,
   SellTransaction,
   CapitalTransaction,
+  CapitalImportDecision,
   AuthResponse,
   AuthStatus,
   SyncConfig,
@@ -29,6 +30,7 @@ import {
   getSellTransactionService,
   getCapitalService,
 } from "../adapters/factory";
+import type { CapitalTransactionLink } from "../adapters/factory/interfaces/ICapitalService";
 
 // Each function calls the factory accessor per invocation — intentional lazy init.
 // ServiceFactory returns cached singletons so the lookup cost is O(1).
@@ -166,9 +168,35 @@ export async function deleteSellTransaction(id: string): Promise<void> {
 export async function createCapitalTransaction(tx: CapitalTransaction): Promise<string> {
   return getCapitalService().createCapitalTransaction(tx);
 }
+export async function upsertCapitalTransaction(tx: CapitalTransaction): Promise<string> {
+  return getCapitalService().upsertCapitalTransaction(tx);
+}
 export async function listCapitalTransactions(): Promise<CapitalTransaction[]> {
   return getCapitalService().listCapitalTransactions();
 }
+export async function getCapitalTransactionsBySourceRef(
+  sourceRef: string,
+): Promise<CapitalTransaction[]> {
+  return getCapitalService().getCapitalTransactionsBySourceRef(sourceRef);
+}
+export async function linkCapitalTransaction(
+  id: string,
+  link: CapitalTransactionLink,
+): Promise<void> {
+  return getCapitalService().linkCapitalTransaction(id, link);
+}
+export async function unlinkCapitalTransaction(id: string): Promise<void> {
+  return getCapitalService().unlinkCapitalTransaction(id);
+}
 export async function deleteCapitalTransaction(id: string): Promise<void> {
   return getCapitalService().deleteCapitalTransaction(id);
+}
+export async function listImportDecisions(): Promise<CapitalImportDecision[]> {
+  return getCapitalService().listImportDecisions();
+}
+export async function ignoreImport(sourceRef: string, id: string): Promise<string> {
+  return getCapitalService().ignoreImport(sourceRef, id);
+}
+export async function unignoreImport(id: string): Promise<void> {
+  return getCapitalService().unignoreImport(id);
 }

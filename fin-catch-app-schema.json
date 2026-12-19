@@ -314,12 +314,47 @@
           "nullable": true
         },
         {
+          "name": "source",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "sourceRef",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "sourceFingerprint",
+          "type": "string",
+          "nullable": true
+        },
+        {
           "name": "date",
           "type": "integer",
           "nullable": false
         },
         {
           "name": "createdAt",
+          "type": "integer",
+          "nullable": false
+        }
+      ],
+      "primaryKey": "rowId"
+    },
+    "capitalImportDecisions": {
+      "columns": [
+        {
+          "name": "sourceRef",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "decision",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "decidedAt",
           "type": "integer",
           "nullable": false
         }

@@ -8,6 +8,7 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
 import type {
   BondCouponPayment,
+  CapitalImportDecision,
   CapitalTransaction,
   Portfolio,
   PortfolioEntry,
@@ -53,6 +54,7 @@ export class FinCatchDatabase extends Dexie {
   couponPayments!: EntityTable<BondCouponPayment, "id">;
   sellTransactions!: EntityTable<SellTransaction, "id">;
   capitalTransactions!: EntityTable<CapitalTransaction, "id">;
+  capitalImportDecisions!: EntityTable<CapitalImportDecision, "id">;
 
   // Sync tables
   _syncMeta!: Table<SyncMeta, string>;
@@ -92,12 +94,27 @@ export class FinCatchDatabase extends Dexie {
       _pendingChanges: "++id, tableName, rowId",
     });
 
+    this.version(4).stores({
+      portfolios: "id, createdAt, syncVersion, syncedAt, deleted",
+      portfolioEntries:
+        "id, portfolioId, assetType, symbol, createdAt, syncVersion, syncedAt, deleted",
+      couponPayments: "id, entryId, paymentDate, syncVersion, syncedAt, deleted",
+      sellTransactions:
+        "id, entryId, portfolioId, sellDate, syncVersion, syncedAt, deleted",
+      capitalTransactions:
+        "id, type, date, referenceId, sourceRef, syncVersion, syncedAt, deleted",
+      capitalImportDecisions: "id, sourceRef, syncVersion, syncedAt, deleted",
+      _syncMeta: "key",
+      _pendingChanges: "++id, tableName, rowId, [tableName+rowId]",
+    });
+
     // Map table names
     this.portfolios = this.table("portfolios");
     this.portfolioEntries = this.table("portfolioEntries");
     this.couponPayments = this.table("couponPayments");
     this.sellTransactions = this.table("sellTransactions");
     this.capitalTransactions = this.table("capitalTransactions");
+    this.capitalImportDecisions = this.table("capitalImportDecisions");
     this._syncMeta = this.table("_syncMeta");
     this._pendingChanges = this.table("_pendingChanges");
   }
