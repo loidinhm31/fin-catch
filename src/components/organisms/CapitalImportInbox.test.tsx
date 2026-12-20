@@ -498,6 +498,77 @@ describe("CapitalTransactionHistory", () => {
     expect(screen.queryByRole("button", { name: /edit/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
   });
+
+  it("shows converted equivalent from live ratesToBase instead of stale baseCurrencyAmount", () => {
+    const { rerender } = render(
+      <CapitalTransactionHistory
+        transactions={[
+          makeTx({
+            id: "usd-1",
+            amount: 100,
+            currency: "USD",
+            baseCurrencyAmount: 100, // stale USD value
+          }),
+        ]}
+        displayCurrency="VND"
+        ratesToBase={{ USD: 25_000 }}
+        formatDate={() => "2026-12-01"}
+      />,
+    );
+
+    expect(screen.getByText(/≈ 2,500,000 VND/)).toBeInTheDocument();
+
+    rerender(
+      <CapitalTransactionHistory
+        transactions={[
+          makeTx({
+            id: "usd-1",
+            amount: 100,
+            currency: "USD",
+            baseCurrencyAmount: 100, // stale USD value
+          }),
+        ]}
+        displayCurrency="VND"
+        ratesToBase={{}}
+        formatDate={() => "2026-12-01"}
+      />,
+    );
+
+    expect(screen.queryByText(/≈/)).not.toBeInTheDocument();
+  });
+});
+
+describe("CapitalImportInbox currency selector", () => {
+  it("labels CurrencySelect accessibly and calls onBaseCurrencyChange when selecting VND", async () => {
+    const origScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = vi.fn();
+    try {
+      const onBaseCurrencyChange = vi.fn();
+      render(
+        <CapitalImportInbox
+          {...makeProps({
+            baseCurrency: "USD",
+            onBaseCurrencyChange,
+          })}
+        />,
+      );
+
+      const combobox = screen.getByRole("combobox", {
+        name: /Display & conversion currency/i,
+      });
+      expect(combobox).toBeInTheDocument();
+
+      fireEvent.keyDown(combobox, { key: "ArrowDown" });
+      const vndOption = await screen.findByRole("option", { name: /VND/i });
+      fireEvent.click(vndOption);
+
+      await waitFor(() =>
+        expect(onBaseCurrencyChange).toHaveBeenCalledWith("VND"),
+      );
+    } finally {
+      Element.prototype.scrollIntoView = origScrollIntoView;
+    }
+  });
 });
 
 describe("PortfolioPage with 0 portfolios and 403 flows", () => {
@@ -547,6 +618,7 @@ describe("PortfolioPage with 0 portfolios and 403 flows", () => {
         useCapitalAccount: () => ({
           summary,
           transactions: [],
+          ratesToBase: {},
           payIn: vi.fn(),
           withdraw: vi.fn(),
           refresh: refreshMock,
@@ -652,6 +724,7 @@ describe("PortfolioPage with 0 portfolios and 403 flows", () => {
           useCapitalAccount: () => ({
             summary,
             transactions: [],
+            ratesToBase: {},
             payIn: vi.fn(),
             withdraw: vi.fn(),
             refresh: vi.fn(),

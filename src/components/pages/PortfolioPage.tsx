@@ -86,6 +86,9 @@ export const PortfolioPage: React.FC = () => {
   const {
     summary: capitalSummary,
     transactions: capitalTransactions,
+    ratesToBase: capitalRatesToBase,
+    isRatesLoading: isCapitalRatesLoading,
+    loadError: capitalLoadError,
     payIn,
     withdraw,
     refresh: refreshCapital,
@@ -383,6 +386,8 @@ export const PortfolioPage: React.FC = () => {
               onWithdraw={() => setCapitalModalType("withdraw")}
               importCount={importInboxCount}
               onOpenImportInbox={() => setShowImportInbox(true)}
+              isRatesLoading={isCapitalRatesLoading}
+              loadError={capitalLoadError}
               reconciliationPanel={
                 reconciliationSummary ? (
                   <CapitalReconciliationPanel
@@ -418,6 +423,7 @@ export const PortfolioPage: React.FC = () => {
                   <CapitalTransactionHistory
                     transactions={capitalTransactions}
                     displayCurrency={displayCurrency}
+                    ratesToBase={capitalRatesToBase}
                     formatDate={formatDate}
                   />
                 </div>
@@ -606,6 +612,7 @@ export const PortfolioPage: React.FC = () => {
         isOpen={showImportInbox}
         onClose={() => setShowImportInbox(false)}
         baseCurrency={displayCurrency}
+        onBaseCurrencyChange={handleCurrencyChange}
         status={capitalImport.status}
         error={capitalImport.error}
         errorCode={capitalImport.errorCode}

@@ -115,7 +115,7 @@ describe("CapitalReconciliationPanel", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows Linked Variance, FX-rate drift, and hides Coupon Payments when zero", () => {
+  it("shows Linked Variance, omits bogus FX-rate drift, and hides Coupon Payments when zero", () => {
     const summary = computeCapitalReconciliationSummary({
       baseCurrency: "USD",
       ratesToBase: { VND: 1 / 25000 },
@@ -150,11 +150,11 @@ describe("CapitalReconciliationPanel", () => {
           syncVersion: 1,
         },
         {
-          id: "c-drift",
+          id: "c-stale",
           type: "pay-in",
           amount: 25_000_000,
           currency: "VND",
-          baseCurrencyAmount: 1050, // drifted from $1000
+          baseCurrencyAmount: 25_000_000, // untagged stale value ignored
           source: "money-insight",
           sourceRef: "gone-leg",
           date: 1764565200,
@@ -175,7 +175,7 @@ describe("CapitalReconciliationPanel", () => {
     );
 
     expect(screen.getByText(/Linked Variance \(incl\. cross-currency\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/FX-rate drift/i)).toBeInTheDocument();
+    expect(screen.queryByText(/FX-rate drift/i)).not.toBeInTheDocument();
     expect(screen.queryByText("Coupon Payments")).not.toBeInTheDocument();
   });
 

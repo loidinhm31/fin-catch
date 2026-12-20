@@ -24,12 +24,20 @@ import {
   type ReconcileResult,
 } from "../../utils/capital-import-reconcile";
 import { isSupportedCurrency } from "../../utils/currency";
-import { Badge, Button, ConfirmDialog, LoadingSpinner, Modal } from "../atoms";
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  CurrencySelect,
+  LoadingSpinner,
+  Modal,
+} from "../atoms";
 
 export interface CapitalImportInboxProps {
   isOpen: boolean;
   onClose: () => void;
   baseCurrency: CurrencyCode;
+  onBaseCurrencyChange?: (currency: CurrencyCode) => void;
   status: CapitalImportStatus;
   error: string | null;
   errorCode: CapitalImportHookErrorCode | null;
@@ -102,6 +110,7 @@ export const CapitalImportInbox: React.FC<CapitalImportInboxProps> = ({
   isOpen,
   onClose,
   baseCurrency,
+  onBaseCurrencyChange,
   status,
   error,
   errorCode,
@@ -344,24 +353,44 @@ export const CapitalImportInbox: React.FC<CapitalImportInboxProps> = ({
         <div className="space-y-6">
           {/* Toolbar */}
           {status !== "loading" && (
-            <div className="flex items-center justify-between gap-2">
-              <p
-                className="text-xs"
-                style={{ color: "var(--color-text-muted)" }}
-              >
-                Review Investment account transfer legs before applying to your
-                capital ledger.
-              </p>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => runAction("refresh", onRefresh)}
-                disabled={isBusy}
-                className="shrink-0"
-              >
-                <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-                Refresh
-              </Button>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p
+                  className="text-xs"
+                  style={{ color: "var(--color-text-muted)" }}
+                >
+                  Review Investment account transfer legs before applying to
+                  your capital ledger.
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => runAction("refresh", onRefresh)}
+                  disabled={isBusy}
+                  className="shrink-0"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                  Refresh
+                </Button>
+              </div>
+              {onBaseCurrencyChange && (
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <label
+                    htmlFor="capital-import-base-currency"
+                    className="text-xs"
+                    style={{ color: "var(--color-text-secondary)" }}
+                  >
+                    Display &amp; conversion currency:
+                  </label>
+                  <CurrencySelect
+                    id="capital-import-base-currency"
+                    value={baseCurrency}
+                    onChange={onBaseCurrencyChange}
+                    disabled={isBusy}
+                    className="w-48"
+                  />
+                </div>
+              )}
             </div>
           )}
 

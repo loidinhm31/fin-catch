@@ -189,7 +189,7 @@ describe("computeCapitalReconciliationSummary", () => {
     expect(summary.isMatchedBase).toBe(true);
   });
 
-  it("surfaces FX drift when stored baseCurrencyAmount differs from current rate", () => {
+  it("uses live ratesToBase instead of untagged baseCurrencyAmount to avoid bogus FX drift", () => {
     const summary = computeCapitalReconciliationSummary({
       baseCurrency: "USD",
       ratesToBase: { VND: 1 / 25000 }, // 25M VND = $1,000 today
@@ -211,7 +211,7 @@ describe("computeCapitalReconciliationSummary", () => {
           type: "pay-in",
           amount: 25_000_000,
           currency: "VND",
-          baseCurrencyAmount: 1040, // stored at older rate
+          baseCurrencyAmount: 1040, // untagged stored value ignored
           source: "money-insight",
           sourceRef: "l-vnd",
         }),
@@ -221,10 +221,169 @@ describe("computeCapitalReconciliationSummary", () => {
     });
 
     expect(summary.miTransferNetBase).toBeCloseTo(1000, 2);
-    expect(summary.fcImportedLinkedNetBase).toBeCloseTo(1040, 2);
+    expect(summary.fcImportedLinkedNetBase).toBeCloseTo(1000, 2);
     expect(summary.linkedVarianceBase).toBe(0);
-    expect(summary.hasFxDrift).toBe(true);
-    expect(summary.fxDriftBase).toBeCloseTo(40, 2);
+    expect(summary.hasFxDrift).toBe(false);
+    expect(summary.fxDriftBase).toBe(0);
+    expect(summary.isMatchedBase).toBe(true);
+  });
+
+  it("reconciles VND imported under VND cleanly when display switches to USD", () => {
+    const summary = computeCapitalReconciliationSummary({
+      baseCurrency: "USD",
+      ratesToBase: { VND: 1 / 25000 },
+      flowsSummary: {
+        flows: [
+          makeFlow({
+            legTxId: "l-vnd",
+            direction: "in",
+            amount: 10_000_000,
+            currency: "VND",
+          }),
+        ],
+        nonTransferTotals: [],
+        initialBalanceTotals: [],
+      },
+      capitalTransactions: [
+        makeTx({
+          id: "t-vnd",
+          type: "pay-in",
+          amount: 10_000_000,
+          currency: "VND",
+          baseCurrencyAmount: 10_000_000, // stored when displayCurrency was VND
+          source: "money-insight",
+          sourceRef: "l-vnd",
+        }),
+      ],
+      sellTransactions: [],
+      couponPayments: [],
+    });
+
+    expect(summary.miTransferNetBase).toBeCloseTo(400, 2);
+    expect(summary.fcImportedLinkedNetBase).toBeCloseTo(400, 2);
+    expect(summary.linkedVarianceBase).toBe(0);
+    expect(summary.hasFxDrift).toBe(false);
+    expect(summary.fxDriftBase).toBe(0);
+    expect(summary.isMatchedBase).toBe(true);
+  });
+
+  it("reconciles mixed VND and USD rows imported under USD when display switches to VND", () => {
+    const summary = computeCapitalReconciliationSummary({
+      baseCurrency: "VND",
+      ratesToBase: { USD: 25_000 },
+      flowsSummary: {
+        flows: [
+          makeFlow({
+            legTxId: "l-vnd",
+            direction: "in",
+            amount: 10_000_000,
+            currency: "VND",
+          }),
+          makeFlow({
+            legTxId: "l-usd",
+            direction: "in",
+            amount: 100,
+            currency: "USD",
+          }),
+        ],
+        nonTransferTotals: [],
+        initialBalanceTotals: [],
+      },
+      capitalTransactions: [
+        makeTx({
+          id: "t-vnd",
+          type: "pay-in",
+          amount: 10_000_000,
+          currency: "VND",
+          baseCurrencyAmount: 400, // stored when displayCurrency was USD
+          source: "money-insight",
+          sourceRef: "l-vnd",
+        }),
+        makeTx({
+          id: "t-usd",
+          type: "pay-in",
+          amount: 100,
+          currency: "USD",
+          baseCurrencyAmount: 100, // stored when displayCurrency was USD
+          source: "money-insight",
+          sourceRef: "l-usd",
+        }),
+      ],
+      sellTransactions: [],
+      couponPayments: [],
+    });
+
+    expect(summary.miTransferNetBase).toBe(12_500_000);
+    expect(summary.fcImportedLinkedNetBase).toBe(12_500_000);
+    expect(summary.linkedVarianceBase).toBe(0);
+    expect(summary.hasFxDrift).toBe(false);
+    expect(summary.fxDriftBase).toBe(0);
+    expect(summary.isMatchedBase).toBe(true);
+  });
+
+  it("does not fall back to untagged baseCurrencyAmount on manual-only rows when FX rate is missing", () => {
+    const summary = computeCapitalReconciliationSummary({
+      baseCurrency: "VND",
+      ratesToBase: {},
+      flowsSummary: {
+        flows: [],
+        nonTransferTotals: [],
+        initialBalanceTotals: [],
+      },
+      capitalTransactions: [
+        makeTx({
+          id: "manual-usd",
+          type: "pay-in",
+          amount: 100,
+          currency: "USD",
+          baseCurrencyAmount: 100, // untagged USD value must NOT be added to VND
+          source: "manual",
+        }),
+      ],
+      sellTransactions: [],
+      couponPayments: [],
+    });
+
+    expect(summary.fcManualOnlyNetBase).toBe(0);
+    expect(summary.missingRateCurrencies).toEqual(["USD"]);
+  });
+
+  it("uses native amount without fake FX drift when row currency matches baseCurrency after switching from USD to VND", () => {
+    const summary = computeCapitalReconciliationSummary({
+      baseCurrency: "VND",
+      ratesToBase: {},
+      flowsSummary: {
+        flows: [
+          makeFlow({
+            legTxId: "l-vnd",
+            direction: "in",
+            amount: 10_000_000,
+            currency: "VND",
+          }),
+        ],
+        nonTransferTotals: [],
+        initialBalanceTotals: [],
+      },
+      capitalTransactions: [
+        makeTx({
+          id: "t-vnd",
+          type: "pay-in",
+          amount: 10_000_000,
+          currency: "VND",
+          baseCurrencyAmount: 400, // stale USD amount stored when displayCurrency was USD
+          source: "money-insight",
+          sourceRef: "l-vnd",
+        }),
+      ],
+      sellTransactions: [],
+      couponPayments: [],
+    });
+
+    expect(summary.miTransferNetBase).toBe(10_000_000);
+    expect(summary.fcImportedLinkedNetBase).toBe(10_000_000);
+    expect(summary.linkedVarianceBase).toBe(0);
+    expect(summary.hasFxDrift).toBe(false);
+    expect(summary.fxDriftBase).toBe(0);
     expect(summary.isMatchedBase).toBe(true);
   });
 

@@ -94,12 +94,6 @@ function signedRowAmount(row: CapitalTransaction): number {
   return row.type === "pay-in" ? row.amount : -row.amount;
 }
 
-function signedRowBaseAmount(row: CapitalTransaction): number {
-  return row.type === "pay-in"
-    ? row.baseCurrencyAmount
-    : -row.baseCurrencyAmount;
-}
-
 /**
  * Collect all distinct currencies appearing in reconciliation inputs
  * (excluding baseCurrency), useful for fetching FX rates once.
@@ -206,7 +200,8 @@ export function computeCapitalReconciliationSummary(
   let fcImportedLinkedNetBase = 0;
   let fcManualOnlyNetBase = 0;
   let linkedVarianceBase = 0;
-  let fxDriftBase = 0;
+  // Historical FX drift requires a persisted baseCurrency column (schema frozen).
+  const fxDriftBase = 0;
   let hasCrossCurrencyLink = false;
   let hasUnconvertedTransfers = false;
   let initialBalanceTotalBase = 0;
@@ -247,26 +242,23 @@ export function computeCapitalReconciliationSummary(
       const converted = toBase(signed, row.currency);
       if (converted !== null) {
         fcManualOnlyNetBase += converted;
-      } else if (hasFiniteBase) {
-        fcManualOnlyNetBase += signedRowBaseAmount(row);
       }
       continue;
     }
 
     // Imported or linked row
+    // Always convert from native amount using live ratesToBase rather than reading
+    // untagged row.baseCurrencyAmount (frozen schema has no baseCurrency column).
     bucket.fcImportedLinkedNet += signed;
 
     if (!hasFiniteBase) {
       hasUnconvertedTransfers = true;
     } else {
-      const signedBaseStored = signedRowBaseAmount(row);
-      fcImportedLinkedNetBase += signedBaseStored;
-
       const currentBase = toBase(signed, row.currency);
       if (currentBase === null) {
         hasUnconvertedTransfers = true;
       } else {
-        fxDriftBase += signedBaseStored - currentBase;
+        fcImportedLinkedNetBase += currentBase;
       }
     }
 

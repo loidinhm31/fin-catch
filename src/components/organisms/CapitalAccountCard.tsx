@@ -11,6 +11,8 @@ export interface CapitalAccountCardProps {
   importCount?: number;
   onOpenImportInbox?: () => void;
   reconciliationPanel?: React.ReactNode;
+  isRatesLoading?: boolean;
+  loadError?: string | null;
 }
 
 export const CapitalAccountCard: React.FC<CapitalAccountCardProps> = ({
@@ -21,6 +23,8 @@ export const CapitalAccountCard: React.FC<CapitalAccountCardProps> = ({
   importCount = 0,
   onOpenImportInbox,
   reconciliationPanel,
+  isRatesLoading = false,
+  loadError = null,
 }) => {
   const isPositive = summary.availableCapital >= 0;
 
@@ -161,6 +165,30 @@ export const CapitalAccountCard: React.FC<CapitalAccountCardProps> = ({
             </p>
           </div>
         </div>
+
+        {/* Load error / FX status / unconverted currency warning */}
+        {loadError ? (
+          <p className="text-xs mb-4" style={{ color: "var(--color-red-500)" }}>
+            Unable to load capital transactions ({loadError}).
+          </p>
+        ) : isRatesLoading ? (
+          <p
+            className="text-xs mb-4"
+            style={{ color: "var(--color-text-muted)" }}
+          >
+            Updating FX rates for {summary.baseCurrency}...
+          </p>
+        ) : (
+          (summary.unconvertedCount ?? 0) > 0 && (
+            <p
+              className="text-xs mb-4"
+              style={{ color: "var(--color-amber-400)" }}
+            >
+              {summary.unconvertedCount} transaction(s) excluded — FX rate
+              unavailable for {summary.baseCurrency}.
+            </p>
+          )
+        )}
 
         {/* Action buttons */}
         <div className="flex gap-3">

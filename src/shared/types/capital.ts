@@ -49,4 +49,5 @@ export interface CapitalSummary {
   availableCapital: number; // payIn - withdraw - buyDeduction + sellCredit
   totalInvested: number; // Sum of current positions' totalCost
   netCapitalFlow: number; // payIn - withdraw
+  unconvertedCount?: number; // Live txs excluded because FX rate unavailable
 }
