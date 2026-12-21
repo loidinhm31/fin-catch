@@ -184,6 +184,9 @@ export const CapitalImportInbox: React.FC<CapitalImportInboxProps> = ({
     status === "error" ||
     errorCode === "FLOWS_UNAUTHENTICATED" ||
     errorCode === "FLOWS_FORBIDDEN" ||
+    errorCode === "FLOWS_GRANT_REQUIRED" ||
+    errorCode === "FLOWS_GRANT_REVOKED" ||
+    errorCode === "FLOWS_GRANT_EXPIRED" ||
     errorCode === "FLOWS_UNAVAILABLE";
 
   const handleClose = () => {
@@ -274,6 +277,51 @@ export const CapitalImportInbox: React.FC<CapitalImportInboxProps> = ({
             <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
             Retry
           </Button>
+        </div>
+      );
+    }
+
+    if (
+      errorCode === "FLOWS_GRANT_REQUIRED" ||
+      errorCode === "FLOWS_GRANT_REVOKED" ||
+      errorCode === "FLOWS_GRANT_EXPIRED"
+    ) {
+      const heading =
+        errorCode === "FLOWS_GRANT_REVOKED"
+          ? "Cross-app access revoked"
+          : errorCode === "FLOWS_GRANT_EXPIRED"
+            ? "Cross-app access expired"
+            : "Cross-app access not approved";
+      const fallbackMessage =
+        errorCode === "FLOWS_GRANT_REVOKED"
+          ? "Cross-app access was revoked — contact an admin to re-enable Money Insight → fin-catch."
+          : errorCode === "FLOWS_GRANT_EXPIRED"
+            ? "Cross-app access has expired — contact an admin to renew Money Insight → fin-catch."
+            : "Cross-app access not approved — contact an admin to enable Money Insight → fin-catch.";
+      return (
+        <div
+          className="rounded-xl p-5 border text-center space-y-3"
+          style={{
+            background: "rgba(239, 68, 68, 0.08)",
+            borderColor: "rgba(239, 68, 68, 0.3)",
+          }}
+        >
+          <AlertTriangle
+            className="w-8 h-8 mx-auto"
+            style={{ color: "var(--color-red-500)" }}
+          />
+          <p
+            className="text-sm font-semibold"
+            style={{ color: "var(--color-text-primary)" }}
+          >
+            {heading}
+          </p>
+          <p
+            className="text-xs"
+            style={{ color: "var(--color-text-secondary)" }}
+          >
+            {error || fallbackMessage}
+          </p>
         </div>
       );
     }

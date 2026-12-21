@@ -21,8 +21,8 @@ importers:
         specifier: ^5.2.10
         version: 5.2.10
       '@glean-hub/sync-client-types':
-        specifier: 0.2.3
-        version: 0.2.3
+        specifier: 0.3.0
+        version: 0.3.0
       '@radix-ui/react-accordion':
         specifier: ^1.2.12
         version: 1.2.12(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -1019,6 +1019,9 @@ packages:
 
   '@glean-hub/sync-client-types@0.2.3':
     resolution: {integrity: sha512-n1ikf04tc1HBMUI198XH3G1VlhOb1gbK17tP2QTrrTXoEWRtsvyhKRYfvwzU0cFhIfrrK8f5VGVAzNtQn774sg==}
+
+  '@glean-hub/sync-client-types@0.3.0':
+    resolution: {integrity: sha512-fX6CKFlBC+eJVfqXBSc9xy3/VPExhNO+IIOSDKfTQ8CtloCt/WOeX3VzDef5R7gVQQ9dQlAoOAQ+jtkI5jX02w==}
 
   '@humanfs/core@0.19.1':
     resolution: {integrity: sha512-5DyQ4+1JEUzejeK1JGICcideyfUbGixgS9jNgex5nqkW+cY7WZhxBigmieN5Qnw9ZosSNVC9KQKyb+GUaGyKUA==}
@@ -4141,6 +4144,8 @@ snapshots:
   '@fontsource/space-grotesk@5.2.10': {}
 
   '@glean-hub/sync-client-types@0.2.3': {}
+
+  '@glean-hub/sync-client-types@0.3.0': {}
 
   '@humanfs/core@0.19.1': {}
 

@@ -130,6 +130,49 @@ describe("CapitalImportInbox", () => {
     expect(onApplyChanged).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      "FLOWS_GRANT_REQUIRED",
+      "Cross-app access not approved",
+      /contact an admin to enable Money Insight/i,
+    ],
+    [
+      "FLOWS_GRANT_REVOKED",
+      "Cross-app access revoked",
+      /contact an admin to re-enable Money Insight/i,
+    ],
+    [
+      "FLOWS_GRANT_EXPIRED",
+      "Cross-app access expired",
+      /contact an admin to renew Money Insight/i,
+    ],
+  ] as const)(
+    "renders distinct admin-only UX for %s without a request-grant button",
+    (errorCode, heading, messagePattern) => {
+      const onImportOne = vi.fn();
+      render(
+        <CapitalImportInbox
+          {...makeProps({
+            status: "error",
+            errorCode,
+            error: null,
+            onImportOne,
+          })}
+        />,
+      );
+
+      expect(screen.getByText(heading)).toBeInTheDocument();
+      expect(screen.getByText(messagePattern)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /request/i }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Grant Money Insight access to this account"),
+      ).not.toBeInTheDocument();
+      expect(onImportOne).not.toHaveBeenCalled();
+    },
+  );
+
   it("renders FLOWS_UNAVAILABLE message, retry button, and performs zero writes", async () => {
     const onRefresh = vi.fn();
     const onImportOne = vi.fn();

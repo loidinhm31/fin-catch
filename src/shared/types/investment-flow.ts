@@ -34,6 +34,9 @@ export interface InvestmentFlowsResponse {
 export type InvestmentFlowsErrorCode =
   | "FLOWS_UNAUTHENTICATED"
   | "FLOWS_FORBIDDEN"
+  | "FLOWS_GRANT_REQUIRED"
+  | "FLOWS_GRANT_REVOKED"
+  | "FLOWS_GRANT_EXPIRED"
   | "FLOWS_UNAVAILABLE";
 
 export class InvestmentFlowsError extends Error {
