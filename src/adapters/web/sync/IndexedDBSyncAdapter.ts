@@ -281,14 +281,27 @@ export class IndexedDBSyncAdapter implements ISyncService {
       if (response.push) {
         pushed = response.push.synced;
         conflicts = response.push.conflicts.length;
+        const failures = response.push.failures ?? [];
 
-        // Mark only non-conflicted records as synced
-        if (pushed > 0 || pendingChanges.length > 0) {
-          const conflictIds = new Set(
-            response.push.conflicts.map((c) => c.rowId),
+        if (failures.length > 0) {
+          console.warn(
+            "[IndexedDBSyncAdapter] Push failures:",
+            failures.map((f) => ({
+              tableName: f.tableName,
+              rowId: f.rowId,
+              error: f.error,
+            })),
           );
+        }
+
+        // Mark only records that were neither conflicted nor failed as synced
+        if (pushed > 0 || pendingChanges.length > 0) {
+          const excludedKeys = new Set([
+            ...response.push.conflicts.map((c) => `${c.tableName}:${c.rowId}`),
+            ...failures.map((f) => `${f.tableName}:${f.rowId}`),
+          ]);
           const syncedIds = pendingChanges
-            .filter((r) => !conflictIds.has(r.rowId))
+            .filter((r) => !excludedKeys.has(`${r.tableName}:${r.rowId}`))
             .map((r) => ({ tableName: r.tableName, rowId: r.rowId }));
           if (syncedIds.length > 0) {
             await this.storage.markSynced(syncedIds);

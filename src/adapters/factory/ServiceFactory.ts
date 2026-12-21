@@ -17,6 +17,7 @@ import type {
   ICapitalService,
   ICouponPaymentService,
   IDataService,
+  IInvestmentFlowService,
   IMarketDataService,
   IPortfolioEntryService,
   IPortfolioService,
@@ -36,6 +37,7 @@ let tradingAuthService: ITradingAuthService | null = null;
 let marketDataService: IMarketDataService | null = null;
 let sellTransactionService: ISellTransactionService | null = null;
 let capitalService: ICapitalService | null = null;
+let investmentFlowService: IInvestmentFlowService | null = null;
 
 // ============= Setters =============
 
@@ -121,6 +123,16 @@ export const setSellTransactionService = (service: ISellTransactionService): voi
 export const setCapitalService = (service: ICapitalService): void => {
   capitalService = service;
   serviceLogger.factory("Set CapitalService");
+};
+
+/**
+ * Set custom Investment Flow Service
+ */
+export const setInvestmentFlowService = (
+  service: IInvestmentFlowService,
+): void => {
+  investmentFlowService = service;
+  serviceLogger.factory("Set InvestmentFlowService");
 };
 
 // ============= Getters =============
@@ -239,6 +251,19 @@ export const getCapitalService = (): ICapitalService => {
   return capitalService;
 };
 
+/**
+ * Get the Investment Flow Service
+ * @throws Error if service not initialized
+ */
+export const getInvestmentFlowService = (): IInvestmentFlowService => {
+  if (!investmentFlowService) {
+    throw new Error(
+      "InvestmentFlowService not initialized. Call setInvestmentFlowService first.",
+    );
+  }
+  return investmentFlowService;
+};
+
 // ============= Optional Getters =============
 
 export const getSyncServiceOptional = (): ISyncService | null => {
@@ -248,6 +273,11 @@ export const getSyncServiceOptional = (): ISyncService | null => {
 export const getAuthServiceOptional = (): IAuthService | null => {
   return authService;
 };
+
+export const getInvestmentFlowServiceOptional =
+  (): IInvestmentFlowService | null => {
+    return investmentFlowService;
+  };
 
 // ============= Utilities =============
 
@@ -266,6 +296,7 @@ export const getAllServices = () => ({
   marketData: marketDataService ?? undefined,
   sellTransaction: getSellTransactionService(),
   capital: getCapitalService(),
+  investmentFlow: investmentFlowService ?? undefined,
 });
 
 /**
@@ -282,5 +313,6 @@ export const resetServices = (): void => {
   marketDataService = null;
   sellTransactionService = null;
   capitalService = null;
+  investmentFlowService = null;
   serviceLogger.factory("Reset all services");
 };

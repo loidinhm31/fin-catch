@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowDownLeft, ArrowUpRight, DollarSign } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, DollarSign, Download } from "lucide-react";
 import { CapitalSummary, CurrencyCode } from "../../shared";
 import { Button } from "../atoms";
 
@@ -8,6 +8,11 @@ export interface CapitalAccountCardProps {
   formatCurrency: (value: number, currency?: CurrencyCode) => string;
   onPayIn: () => void;
   onWithdraw: () => void;
+  importCount?: number;
+  onOpenImportInbox?: () => void;
+  reconciliationPanel?: React.ReactNode;
+  isRatesLoading?: boolean;
+  loadError?: string | null;
 }
 
 export const CapitalAccountCard: React.FC<CapitalAccountCardProps> = ({
@@ -15,6 +20,11 @@ export const CapitalAccountCard: React.FC<CapitalAccountCardProps> = ({
   formatCurrency,
   onPayIn,
   onWithdraw,
+  importCount = 0,
+  onOpenImportInbox,
+  reconciliationPanel,
+  isRatesLoading = false,
+  loadError = null,
 }) => {
   const isPositive = summary.availableCapital >= 0;
 
@@ -156,6 +166,30 @@ export const CapitalAccountCard: React.FC<CapitalAccountCardProps> = ({
           </div>
         </div>
 
+        {/* Load error / FX status / unconverted currency warning */}
+        {loadError ? (
+          <p className="text-xs mb-4" style={{ color: "var(--color-red-500)" }}>
+            Unable to load capital transactions ({loadError}).
+          </p>
+        ) : isRatesLoading ? (
+          <p
+            className="text-xs mb-4"
+            style={{ color: "var(--color-text-muted)" }}
+          >
+            Updating FX rates for {summary.baseCurrency}...
+          </p>
+        ) : (
+          (summary.unconvertedCount ?? 0) > 0 && (
+            <p
+              className="text-xs mb-4"
+              style={{ color: "var(--color-amber-400)" }}
+            >
+              {summary.unconvertedCount} transaction(s) excluded — FX rate
+              unavailable for {summary.baseCurrency}.
+            </p>
+          )
+        )}
+
         {/* Action buttons */}
         <div className="flex gap-3">
           <Button
@@ -177,6 +211,30 @@ export const CapitalAccountCard: React.FC<CapitalAccountCardProps> = ({
             Withdraw
           </Button>
         </div>
+
+        {/* Money Insight import inbox trigger */}
+        {onOpenImportInbox && (
+          <div className="mt-3">
+            <Button
+              variant="outline"
+              onClick={onOpenImportInbox}
+              className="w-full flex items-center justify-center gap-2"
+            >
+              <Download className="w-4 h-4" />
+              Import from Money Insight ({importCount})
+            </Button>
+          </div>
+        )}
+
+        {/* Collapsible reconciliation panel slot */}
+        {reconciliationPanel && (
+          <div
+            className="mt-4 pt-4 border-t"
+            style={{ borderColor: "var(--color-black-10)" }}
+          >
+            {reconciliationPanel}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -28,6 +28,13 @@ export class IndexedDBSellTransactionAdapter implements ISellTransactionService 
     return txs.sort((a, b) => a.sellDate - b.sellDate);
   }
 
+  async listAllSellTransactions(): Promise<SellTransaction[]> {
+    const txs = await getDb().sellTransactions
+      .filter((t) => !t.deleted)
+      .toArray();
+    return txs.sort((a, b) => a.sellDate - b.sellDate);
+  }
+
   async deleteSellTransaction(id: string): Promise<void> {
     await getDb().transaction(
       "rw",

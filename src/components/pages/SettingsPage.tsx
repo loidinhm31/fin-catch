@@ -1,8 +1,15 @@
 import React from "react";
-import { SyncSettings } from "../organisms";
+import { BackupSettings, SyncSettings } from "../organisms";
 import { useAuth, useNav } from "../../hooks";
 import { useTheme, type Theme } from "../../contexts";
-import { Button, Card } from "../atoms";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+  Button,
+  Card,
+} from "../atoms";
 import { LogIn, Sun, Moon, Laptop, Terminal, Palette } from "lucide-react";
 
 interface SettingsPageProps {
@@ -170,6 +177,32 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onLogout }) => {
             </Button>
           )}
         </div>
+      </Card>
+      {/* Backup & Restore (Partial / Beta) */}
+      <Card className="mb-6">
+        <Accordion type="single" collapsible>
+          <AccordionItem value="backup-restore" className="border-0">
+            <AccordionTrigger className="p-6">
+              <div className="text-left">
+                <div
+                  className="text-base font-semibold"
+                  style={{ color: "var(--color-text-primary)" }}
+                >
+                  Backup &amp; Restore (Partial / Beta)
+                </div>
+                <div
+                  className="text-xs font-normal"
+                  style={{ color: "var(--color-text-secondary)" }}
+                >
+                  Export or import local capital &amp; portfolio JSON backup
+                </div>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="px-6 pb-6 pt-0">
+              <BackupSettings />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </Card>
       <SyncSettings />
     </div>

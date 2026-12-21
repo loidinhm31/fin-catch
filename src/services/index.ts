@@ -12,6 +12,8 @@ import {
   BondCouponPayment,
   SellTransaction,
   CapitalTransaction,
+  CapitalImportDecision,
+  InvestmentFlowsResponse,
   AuthResponse,
   AuthStatus,
   SyncConfig,
@@ -28,7 +30,9 @@ import {
   getSyncService,
   getSellTransactionService,
   getCapitalService,
+  getInvestmentFlowService,
 } from "../adapters/factory";
+import type { CapitalTransactionLink } from "../adapters/factory/interfaces/ICapitalService";
 
 // Each function calls the factory accessor per invocation — intentional lazy init.
 // ServiceFactory returns cached singletons so the lookup cost is O(1).
@@ -73,6 +77,9 @@ export async function createCouponPayment(payment: BondCouponPayment): Promise<s
 }
 export async function listCouponPayments(entryId: string): Promise<BondCouponPayment[]> {
   return getCouponPaymentService().listCouponPayments(entryId);
+}
+export async function listAllCouponPayments(): Promise<BondCouponPayment[]> {
+  return getCouponPaymentService().listAllCouponPayments();
 }
 export async function updateCouponPayment(payment: BondCouponPayment): Promise<void> {
   return getCouponPaymentService().updateCouponPayment(payment);
@@ -158,6 +165,9 @@ export async function listSellTransactionsByEntry(entryId: string): Promise<Sell
 export async function listSellTransactionsByPortfolio(portfolioId: string): Promise<SellTransaction[]> {
   return getSellTransactionService().listByPortfolio(portfolioId);
 }
+export async function listAllSellTransactions(): Promise<SellTransaction[]> {
+  return getSellTransactionService().listAllSellTransactions();
+}
 export async function deleteSellTransaction(id: string): Promise<void> {
   return getSellTransactionService().deleteSellTransaction(id);
 }
@@ -166,9 +176,40 @@ export async function deleteSellTransaction(id: string): Promise<void> {
 export async function createCapitalTransaction(tx: CapitalTransaction): Promise<string> {
   return getCapitalService().createCapitalTransaction(tx);
 }
+export async function upsertCapitalTransaction(tx: CapitalTransaction): Promise<string> {
+  return getCapitalService().upsertCapitalTransaction(tx);
+}
 export async function listCapitalTransactions(): Promise<CapitalTransaction[]> {
   return getCapitalService().listCapitalTransactions();
 }
+export async function getCapitalTransactionsBySourceRef(
+  sourceRef: string,
+): Promise<CapitalTransaction[]> {
+  return getCapitalService().getCapitalTransactionsBySourceRef(sourceRef);
+}
+export async function linkCapitalTransaction(
+  id: string,
+  link: CapitalTransactionLink,
+): Promise<void> {
+  return getCapitalService().linkCapitalTransaction(id, link);
+}
+export async function unlinkCapitalTransaction(id: string): Promise<void> {
+  return getCapitalService().unlinkCapitalTransaction(id);
+}
 export async function deleteCapitalTransaction(id: string): Promise<void> {
   return getCapitalService().deleteCapitalTransaction(id);
+}
+export async function listImportDecisions(): Promise<CapitalImportDecision[]> {
+  return getCapitalService().listImportDecisions();
+}
+export async function ignoreImport(sourceRef: string, id: string): Promise<string> {
+  return getCapitalService().ignoreImport(sourceRef, id);
+}
+export async function unignoreImport(id: string): Promise<void> {
+  return getCapitalService().unignoreImport(id);
+}
+
+// Money Insight investment flow projection (read-only)
+export async function fetchInvestmentFlows(): Promise<InvestmentFlowsResponse> {
+  return getInvestmentFlowService().fetchInvestmentFlows();
 }

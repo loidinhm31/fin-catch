@@ -9,3 +9,4 @@ export * from "./trading";
 export * from "./market-data";
 export * from "./sell-transaction";
 export * from "./capital";
+export * from "./investment-flow";

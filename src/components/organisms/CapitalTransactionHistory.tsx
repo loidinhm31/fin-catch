@@ -1,11 +1,15 @@
 import React from "react";
 import { CapitalTransaction, CapitalTransactionType } from "../../shared";
+import { Badge } from "../atoms";
 
 export interface CapitalTransactionHistoryProps {
   transactions: CapitalTransaction[];
   displayCurrency?: string;
+  ratesToBase?: Partial<Record<string, number>>;
   formatDate: (timestamp: number) => string;
 }
+
+const ZERO_DECIMAL_CURRENCIES = new Set(["VND", "JPY", "KRW"]);
 
 const TYPE_LABELS: Record<CapitalTransactionType, string> = {
   "pay-in": "Pay-In",
@@ -41,7 +45,7 @@ const isCredit = (type: CapitalTransactionType) =>
 
 export const CapitalTransactionHistory: React.FC<
   CapitalTransactionHistoryProps
-> = ({ transactions, displayCurrency, formatDate }) => {
+> = ({ transactions, displayCurrency, ratesToBase, formatDate }) => {
   const sorted = [...transactions].sort((a, b) => b.date - a.date);
 
   if (sorted.length === 0) {
@@ -70,12 +74,19 @@ export const CapitalTransactionHistory: React.FC<
             }}
           >
             <div className="flex items-center gap-3">
-              <span
-                className="text-xs px-2 py-0.5 rounded font-semibold"
-                style={{ background: colors.bg, color: colors.color }}
-              >
-                {TYPE_LABELS[tx.type]}
-              </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span
+                  className="text-xs px-2 py-0.5 rounded font-semibold"
+                  style={{ background: colors.bg, color: colors.color }}
+                >
+                  {TYPE_LABELS[tx.type]}
+                </span>
+                {tx.source === "money-insight" && (
+                  <Badge variant="primary" className="text-[10px] px-1.5 py-0">
+                    from Money Insight
+                  </Badge>
+                )}
+              </div>
               <div>
                 <div
                   className="text-xs"
@@ -105,16 +116,36 @@ export const CapitalTransactionHistory: React.FC<
                 })}{" "}
                 {tx.currency}
               </div>
-              {displayCurrency && tx.currency !== displayCurrency && (
-                <div
-                  className="text-xs"
-                  style={{ color: "var(--color-text-muted)" }}
-                >
-                  ≈ {tx.baseCurrencyAmount.toLocaleString(undefined, {
-                    maximumFractionDigits: 0,
-                  })} {displayCurrency}
-                </div>
-              )}
+              {displayCurrency &&
+                tx.currency !== displayCurrency &&
+                (() => {
+                  const rate = ratesToBase?.[tx.currency];
+                  if (
+                    typeof rate !== "number" ||
+                    !Number.isFinite(rate) ||
+                    rate <= 0
+                  ) {
+                    return null;
+                  }
+                  const converted = tx.amount * rate;
+                  const maxDecimals = ZERO_DECIMAL_CURRENCIES.has(
+                    displayCurrency,
+                  )
+                    ? 0
+                    : 2;
+                  return (
+                    <div
+                      className="text-xs"
+                      style={{ color: "var(--color-text-muted)" }}
+                    >
+                      ≈{" "}
+                      {converted.toLocaleString(undefined, {
+                        maximumFractionDigits: maxDecimals,
+                      })}{" "}
+                      {displayCurrency}
+                    </div>
+                  );
+                })()}
             </div>
           </div>
         );

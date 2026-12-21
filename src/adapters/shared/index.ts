@@ -11,3 +11,7 @@ export {
   type TradingAuthConfig,
 } from "./TradingAuthAdapter";
 export { MarketDataAdapter, type MarketDataConfig } from "./MarketDataAdapter";
+export {
+  InvestmentFlowAdapter,
+  type InvestmentFlowAuthProvider,
+} from "./InvestmentFlowAdapter";
